@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>GitSkyline — 3D GitHub Contribution Visualizer &amp; City Sequencer</title>
+    <meta
+      name="description"
+      content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and standalone animated SVGs with GitSkyline."
+    />
+    <link rel="canonical" href="https://gitskyline.dev/" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="Mahesh Chopade" />
+    <meta name="keywords" content="github, 3d skyline, contribution graph, gitskyline, threejs, webgl, developer stats, animated svg, profile readme, commit city" />
+
+    <!-- Performance: Preconnect to CDNs & APIs -->
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+    <link rel="preconnect" href="https://api.github.com" crossorigin />
+    <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin />
+
+    <!-- Open Graph Metadata -->
+    <meta property="og:site_name" content="GitSkyline" />
+    <meta property="og:title" content="GitSkyline — 3D GitHub Contribution Visualizer &amp; City Sequencer" />
+    <meta property="og:description" content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and animated profile SVGs with GitSkyline." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://gitskyline.dev/" />
+    <meta property="og:image" content="https://gitskyline.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GitSkyline 3D WebGL GitHub Skyline Render" />
+
+    <!-- Twitter Card Metadata -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GitSkyline — 3D GitHub Contribution Visualizer &amp; City Sequencer" />
+    <meta name="twitter:description" content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and animated profile SVGs with GitSkyline." />
+    <meta name="twitter:image" content="https://gitskyline.dev/og-image.png" />
+
+    <!-- Theme Color & Mobile Manifest -->
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+
+    <!-- Schema.org WebApplication Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "GitSkyline",
+      "url": "https://gitskyline.dev/",
+      "description": "Transform GitHub contribution graphs into interactive 3D procedural skylines, developer social cards, and standalone animated SVGs with GitSkyline.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "All",
+      "browserRequirements": "Requires WebGL-compatible browser",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "creator": {
+        "@type": "Person",
+        "name": "Mahesh Chopade",
+        "url": "https://github.com/mahesh2-lab"
+      }
+    }
+    </script>
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  </head>
+  <body>
+    <!-- WCAG 2.2 AA Skip Link -->
+    <a href="#main-content" class="skip-to-content">Skip to content</a>
+
+    <!-- ========================================================================
+       1. TOOL GLOBAL HEADER (No mock navigation or live profiles)
+       ======================================================================== -->
+    <header class="gh-header" role="banner">
+      <div class="gh-header-left">
+        <!-- Tool Brand & GitSkyline Logo -->
+        <a class="gh-octocat-logo" href="/" aria-label="GitSkyline Home">
+          <svg
+            class="brand-mark-svg"
+            height="28"
+            viewBox="0 0 32 32"
+            width="28"
+            aria-hidden="true"
+            fill="none"
+          >
+            <!-- Foundation Baseline -->
+            <rect class="logo-base" x="2" y="30" width="28" height="2" />
+            <!-- Column 1: Low Tower -->
+            <rect class="logo-l1" x="3" y="24" width="5" height="5" />
+            <rect class="logo-l2" x="3" y="18" width="5" height="5" />
+            <!-- Column 2: High Tower -->
+            <rect class="logo-l2" x="10" y="24" width="5" height="5" />
+            <rect class="logo-l3" x="10" y="18" width="5" height="5" />
+            <rect class="logo-l3" x="10" y="12" width="5" height="5" />
+            <rect class="logo-l4" x="10" y="6" width="5" height="5" />
+            <!-- Column 3: Peak Skyscraper (5 blocks + spire) -->
+            <rect class="logo-l4" x="18.5" y="1" width="2" height="4" />
+            <rect class="logo-l4" x="17" y="6" width="5" height="5" />
+            <rect class="logo-l4" x="17" y="12" width="5" height="5" />
+            <rect class="logo-l3" x="17" y="18" width="5" height="5" />
+            <rect class="logo-l2" x="17" y="24" width="5" height="5" />
+            <!-- Column 4: Mid Tower -->
+            <rect class="logo-l2" x="24" y="24" width="5" height="5" />
+            <rect class="logo-l3" x="24" y="18" width="5" height="5" />
+            <rect class="logo-l3" x="24" y="12" width="5" height="5" />
+          </svg>
+          <div class="tool-brand-text">
+            <h1 class="tool-name">GITSKYLINE</h1>
+            <span class="tool-tag">GitHub 3D Visualizer &amp; Sequencer</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Header Actions & Controls -->
+      <div class="gh-header-actions">
+        <button
+          class="btn btn-sm"
+          id="themeBtn"
+          title="Switch to Light Mode (T)"
+          aria-label="Switch to Light Mode"
+        >
+          <svg
+            id="themeBtnIcon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+          </svg>
+          <span id="themeBtnText">Light Mode</span>
+        </button>
+
+        <button
+          class="btn btn-sm"
+          id="helpBtn"
+          title="Keyboard Shortcuts (?)"
+          aria-label="Keyboard Shortcuts"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="2" y="4" width="20" height="16"></rect>
+            <line x1="6" y1="8" x2="6.01" y2="8"></line>
+            <line x1="10" y1="8" x2="10.01" y2="8"></line>
+            <line x1="14" y1="8" x2="14.01" y2="8"></line>
+            <line x1="18" y1="8" x2="18.01" y2="8"></line>
+            <line x1="8" y1="16" x2="16" y2="16"></line>
+          </svg>
+          <span>Shortcuts</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================================
+       2. WORKBENCH APPLICATION LAYOUT (.Box Architecture)
+       ======================================================================== -->
+    <main class="gh-workbench" id="main-content" role="main">
+      <!-- LEFT COLUMN: 3D City Viewport & 2D Matrix Sequencer -->
+      <div class="workbench-left">
+        <!-- BOX 1: 3D WebGL City Viewport -->
+        <section class="Box box-viewport" aria-label="3D City Viewport">
+          <div class="Box-header">
+            <h2 class="Box-title">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                ></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              <span>3D City Viewport</span>
+            </h2>
+            <div class="telemetry-row">
+              <span
+                >FPS:
+                <strong class="telemetry-tag" id="fpsVal">60</strong></span
+              >
+              <span
+                >CAM:
+                <strong class="telemetry-tag" id="camVal"
+                  >AZ 28° · EL 28°</strong
+                ></span
+              >
+              <span
+                >VOXELS:
+                <strong class="telemetry-tag" id="blocksVal">371</strong></span
+              >
+            </div>
+          </div>
+
+          <div class="viewport-frame">
+            <canvas
+              id="gl"
+              aria-label="3D WebGL city canvas. Drag to orbit, wheel to zoom."
+            ></canvas>
+
+            <!-- Thematic 3D Skyline Construction Loader -->
+            <div id="cityLoader" class="city-loader" aria-live="polite">
+              <div class="city-loader-card">
+                <!-- Voxel Construction Equalizer (GitSkyline Metaphor) -->
+                <div class="loader-voxel-grid" aria-hidden="true">
+                  <div class="loader-tower tower-1">
+                    <span class="loader-block b-2"></span>
+                    <span class="loader-block b-1"></span>
+                  </div>
+                  <div class="loader-tower tower-2">
+                    <span class="loader-block b-4"></span>
+                    <span class="loader-block b-3"></span>
+                    <span class="loader-block b-2"></span>
+                    <span class="loader-block b-1"></span>
+                  </div>
+                  <div class="loader-tower tower-3">
+                    <span class="loader-spire"></span>
+                    <span class="loader-block b-5"></span>
+                    <span class="loader-block b-4"></span>
+                    <span class="loader-block b-3"></span>
+                    <span class="loader-block b-2"></span>
+                    <span class="loader-block b-1"></span>
+                  </div>
+                  <div class="loader-tower tower-4">
+                    <span class="loader-block b-3"></span>
+                    <span class="loader-block b-2"></span>
+                    <span class="loader-block b-1"></span>
+                  </div>
+                </div>
+
+                <div class="city-loader-content">
+                  <div class="city-loader-badge">
+                    <span class="loader-status-dot"></span>
+                    <span class="city-loader-title">CONSTRUCTING 3D SKYLINE</span>
+                  </div>
+                  <div class="city-loader-sub" id="loaderSubText">Querying GitHub activity graph...</div>
+                  
+                  <div class="city-loader-progress-track">
+                    <div class="city-loader-progress-bar" id="loaderProgressBar"></div>
+                  </div>
+
+                  <div class="city-loader-meta" id="loaderMetaText">
+                    Synthesizing procedural voxel metropolis...
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top-Left Camera HUD Controls -->
+            <div class="hud-bar hud-top">
+              <button class="hud-btn" id="camIso" title="Isometric view">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                  <polyline points="2 17 12 22 22 17"></polyline>
+                  <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+                <span>Iso</span>
+              </button>
+              <button class="hud-btn" id="camTop" title="Top-down Plan view">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="3" y="3" width="18" height="18"></rect>
+                  <line x1="3" y1="9" x2="21" y2="9"></line>
+                  <line x1="9" y1="21" x2="9" y2="9"></line>
+                </svg>
+                <span>Plan</span>
+              </button>
+              <button
+                class="hud-btn"
+                id="camStreet"
+                title="Street-level Horizon view"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                </svg>
+                <span>Street</span>
+              </button>
+              <button
+                class="hud-btn"
+                id="camTour"
+                title="Cinematic Drone Tour along code avenue (4)"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+                </svg>
+                <span>Tour</span>
+              </button>
+              <button
+                class="hud-btn active"
+                id="orbitBtn"
+                aria-pressed="true"
+                title="Toggle Auto-Orbit (Space)"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"
+                  />
+                </svg>
+                <span>Orbit</span>
+              </button>
+            </div>
+
+            <!-- Top-Right Architectural Zoning Filter Bar -->
+            <div class="hud-bar hud-top-right" id="zoningFilters">
+              <button class="filter-chip active" data-filter="all" title="View all city buildings">All Days</button>
+              <button class="filter-chip" data-filter="megatowers" title="Highlight Level 4 Megatowers (10+ commits)">
+                <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 0 0 9h6l-1 7 9-9H8l2-7H6Z"/></svg>
+                <span>Megatowers</span>
+              </button>
+              <button class="filter-chip" data-filter="weekend" title="Highlight weekend coding hacks">
+                <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z"/></svg>
+                <span>Weekend</span>
+              </button>
+              <button class="filter-chip" data-filter="streak" title="Highlight longest coding streak path">
+                <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M7.054.275a.75.75 0 0 1 .892 0c.928.72 2.502 2.22 3.398 3.86 1.05 1.923 1.656 4.095 1.656 6.115 0 3.175-2.28 5.75-5 5.75s-5-2.575-5-5.75c0-1.895.688-3.79 1.642-5.46.852-1.493 2.102-3.13 2.412-4.515ZM8 1.835c-.714 1.15-1.572 2.433-2.193 3.52C4.945 6.892 4.5 8.358 4.5 10.25c0 2.347 1.567 4.25 3.5 4.25s3.5-1.903 3.5-4.25c0-1.63-.5-3.415-1.35-4.97-.687-1.258-1.727-2.348-2.15-3.445Z"/></svg>
+                <span>Streak</span>
+              </button>
+            </div>
+
+            <!-- Bottom HUD Controls -->
+            <div class="hud-bar hud-bottom">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button class="hud-btn" id="todBtn">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                  </svg>
+                  <span>Daylight</span>
+                </button>
+                <button class="hud-btn" id="replayBtn">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <span>Replay Year</span>
+                </button>
+
+                <!-- Skyline Height Elevation Scale Multiplier -->
+                <div class="height-toggle-group">
+                  <span class="height-label">Scale:</span>
+                  <button class="height-btn active" data-scale="1.0" title="Realistic 1x scale">1x</button>
+                  <button class="height-btn" data-scale="1.5" title="Elevated 1.5x scale">1.5x</button>
+                  <button class="height-btn" data-scale="2.0" title="Megacity 2x scale">2x</button>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 6px">
+                <button
+                  class="hud-btn"
+                  id="snapshotBtn"
+                  title="Download 3D Viewport Snapshot PNG"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                    ></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span>Snapshot PNG</span>
+                </button>
+                <button class="hud-btn" id="fsBtn" title="Fullscreen Viewport">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                  </svg>
+                  <span>Fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOX 2: Annual Contribution Heatmap & Year Archives -->
+        <section class="Box box-heatmap" aria-label="Contribution Heatmap">
+          <div class="Box-header">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <h2 class="Box-title">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <rect x="3" y="4" width="18" height="18"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Annual Contribution Heatmap</span>
+              </h2>
+              <span class="matrix-badge" id="activeYearBadge"
+                >2026 &bull; 1,622 Commits</span
+              >
+            </div>
+
+            <!-- Dynamic Inspection Status Readout -->
+            <div class="cell-readout-bar" id="cellStatus">
+              Hover over a day to inspect date, commits & locate in 3D
+            </div>
+          </div>
+
+          <div class="Box-body">
+            <div class="matrix-container">
+              <!-- High-Value Toolbar: Year Archive Timeline & Quick Exports -->
+              <div class="heatmap-toolbar">
+                <div class="year-tabs-wrapper">
+                  <span class="toolbar-label">Year Archive:</span>
+                  <div class="year-tabs-group" id="yearTabs">
+                    <button class="year-tab-btn active" data-year="2026" role="button">
+                      <span class="year-label">2026</span>
+                      <span class="year-count">1,622</span>
+                    </button>
+                    <button class="year-tab-btn" data-year="2025" role="button">
+                      <span class="year-label">2025</span>
+                      <span class="year-count">315</span>
+                    </button>
+                    <button class="year-tab-btn" data-year="2024" role="button">
+                      <span class="year-label">2024</span>
+                      <span class="year-count">194</span>
+                    </button>
+                    <button class="year-tab-btn" data-year="2023" role="button">
+                      <span class="year-label">2023</span>
+                      <span class="year-count">9</span>
+                    </button>
+                    <button class="year-tab-btn" data-year="2022" role="button">
+                      <span class="year-label">2022</span>
+                      <span class="year-count">16</span>
+                    </button>
+                    <button class="year-tab-btn" data-year="last" role="button">
+                      <span class="year-label">Last 12M</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="heatmap-actions-group">
+                  <button
+                    class="btn btn-sm btn-primary"
+                    id="exportCardBtn"
+                    title="Export High-Resolution Developer Social Skyline Card (1200x630 PNG)"
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <rect x="3" y="3" width="18" height="18"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                    <span>Social Card</span>
+                  </button>
+                  <button
+                    class="btn btn-sm"
+                    id="exportStlBtn"
+                    title="Export 3D Printable STL Model for 3D Printing"
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Export 3D STL</span>
+                  </button>
+                  <button
+                    class="btn btn-sm"
+                    id="shareCityBtn"
+                    title="Copy shareable link with username"
+                  >
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>Share City</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Year Velocity & Highlights Ribbon -->
+              <div class="heatmap-highlights-strip" id="heatmapHighlights">
+                <div class="highlight-stat-card">
+                  <span class="highlight-stat-label">
+                    <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M7.054.275a.75.75 0 0 1 .892 0c.928.72 2.502 2.22 3.398 3.86 1.05 1.923 1.656 4.095 1.656 6.115 0 3.175-2.28 5.75-5 5.75s-5-2.575-5-5.75c0-1.895.688-3.79 1.642-5.46.852-1.493 2.102-3.13 2.412-4.515ZM8 1.835c-.714 1.15-1.572 2.433-2.193 3.52C4.945 6.892 4.5 8.358 4.5 10.25c0 2.347 1.567 4.25 3.5 4.25s3.5-1.903 3.5-4.25c0-1.63-.5-3.415-1.35-4.97-.687-1.258-1.727-2.348-2.15-3.445Z"/></svg>
+                    <span>Longest Streak</span>
+                  </span>
+                  <span class="highlight-stat-val" id="hlStreak">122 Days</span>
+                  <span class="highlight-stat-sub" id="hlStreakSub">Continuous run</span>
+                </div>
+                <div class="highlight-stat-card">
+                  <span class="highlight-stat-label">
+                    <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M6 0 0 9h6l-1 7 9-9H8l2-7H6Z"/></svg>
+                    <span>Daily Velocity</span>
+                  </span>
+                  <span class="highlight-stat-val" id="hlVelocity">8.5 Commits</span>
+                  <span class="highlight-stat-sub">Per active day</span>
+                </div>
+                <div class="highlight-stat-card">
+                  <span class="highlight-stat-label">
+                    <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4 2.5h8V4H4V2.5ZM2 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1.5a4.5 4.5 0 0 1-3.5 4.4V11h1.75a.75.75 0 0 1 0 1.5H4.75a.75.75 0 0 1 0-1.5H6.5V9.9A4.5 4.5 0 0 1 3 5.5V4Zm2 0v1.5a3 3 0 0 0 6 0V4H4ZM1.5 5.5A1.5 1.5 0 0 0 3 7v-1.5H1.5Zm13 0H13V7a1.5 1.5 0 0 0 1.5-1.5Z"/></svg>
+                    <span>Best Single Day</span>
+                  </span>
+                  <span class="highlight-stat-val" id="hlPeakDay">171 Commits</span>
+                  <span class="highlight-stat-sub" id="hlPeakDate">Jul 18</span>
+                </div>
+                <div class="highlight-stat-card">
+                  <span class="highlight-stat-label">
+                    <svg class="octicon" viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z"/></svg>
+                    <span>Year Consistency</span>
+                  </span>
+                  <span class="highlight-stat-val" id="hlConsistency">51.8%</span>
+                  <span class="highlight-stat-sub" id="hlConsistencySub">192 of 371 days</span>
+                </div>
+              </div>
+
+              <!-- 12-Month Contribution Distribution Bar -->
+              <div class="monthly-distribution-panel" id="monthlyDistributionPanel">
+                <div class="monthly-header">
+                  <span class="monthly-title">Monthly Output Timeline</span>
+                  <span class="monthly-badge" id="monthlyPeakBadge">Peak: August (393 commits)</span>
+                </div>
+                <div class="monthly-bars-track" id="monthlyBarsTrack"></div>
+              </div>
+
+              <!-- Proper Contribution Grid Frame -->
+              <div class="matrix-grid-frame">
+                <!-- Month labels header perfectly aligned above canvas columns -->
+                <div class="matrix-labels-header">
+                  <div class="day-label-gutter"></div>
+                  <div class="month-labels-track" id="monthLabels"></div>
+                </div>
+
+                <!-- Day labels on left + Interactive Canvas Matrix -->
+                <div class="matrix-canvas-row">
+                  <div class="day-labels-track" id="dayLabels">
+                    <span style="top: 21.4%">Mon</span>
+                    <span style="top: 50%">Wed</span>
+                    <span style="top: 78.6%">Fri</span>
+                  </div>
+                  <div class="canvas-wrapper">
+                    <canvas
+                      id="ed"
+                      tabindex="0"
+                      aria-label="Annual contribution heatmap inspector"
+                    ></canvas>
+                    <div class="cell-tooltip" id="cellTooltip"></div>
+                  </div>
+                </div>
+
+                <!-- Matrix Footer: Telemetry Insights & GitHub Contribution Legend -->
+                <div class="matrix-footer-row">
+                  <div class="heatmap-insights" id="heatmapInsights">
+                    <span>Total: <strong>1,622</strong></span>
+                    <span>&bull; Active: <strong>142d</strong></span>
+                    <span>&bull; Peak: <strong>18 (Mar 29)</strong></span>
+                  </div>
+
+                  <!-- Authentic GitHub Contribution Legend -->
+                  <div class="gh-legend">
+                    <span class="legend-label">Less</span>
+                    <div class="legend-cells">
+                      <span
+                        class="legend-swatch legend-l0"
+                        title="Level 0: 0 commits"
+                      ></span>
+                      <span
+                        class="legend-swatch legend-l1"
+                        title="Level 1: 1–2 commits"
+                      ></span>
+                      <span
+                        class="legend-swatch legend-l2"
+                        title="Level 2: 3–5 commits"
+                      ></span>
+                      <span
+                        class="legend-swatch legend-l3"
+                        title="Level 3: 6–9 commits"
+                      ></span>
+                      <span
+                        class="legend-swatch legend-l4"
+                        title="Level 4: 10+ commits"
+                      ></span>
+                    </div>
+                    <span class="legend-label">More</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: GitHub Real Graph Sync, Telemetry Engine -->
+      <div class="workbench-right">
+        <!-- BOX 3: Developer Skyline Profile & GitHub Source -->
+        <section class="Box box-sync" aria-label="GitHub Developer Profile">
+          <div class="Box-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg class="octicon" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path>
+              </svg>
+              <h2 class="Box-title">Developer Profile</h2>
+            </div>
+            <div class="sync-header-status">
+              <span class="live-status-dot"></span>
+              <span class="live-status-label">GitHub Live v4</span>
+            </div>
+          </div>
+
+          <div class="Box-body">
+            <!-- Modern Omnibar / Developer Search Bar -->
+            <form
+              id="fetchForm"
+              class="dev-search-form"
+              onsubmit="
+                event.preventDefault();
+                window.doFetchUser();
+              "
+            >
+              <div class="dev-search-bar">
+                <svg class="dev-search-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                  <path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"></path>
+                </svg>
+                <input
+                  class="dev-search-input"
+                  id="uname"
+                  placeholder="Enter GitHub handle (e.g. mahesh2-lab)..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  value="mahesh2-lab"
+                />
+                <button
+                  type="submit"
+                  class="dev-search-btn"
+                  id="fetchBtn"
+                  title="Sync developer profile and contribution matrix"
+                >
+                  <span>Sync</span>
+                  <kbd class="dev-search-kbd">↵</kbd>
+                </button>
+              </div>
+            </form>
+
+            <!-- Sleek Inline Live Status Bar -->
+            <div id="impmsg" class="dev-sync-badge" role="status" aria-live="polite"></div>
+
+            <!-- Authentic Production Developer Profile Card -->
+            <div id="userProfileCard" class="user-profile-card" style="display:none;">
+              <div class="profile-card-header">
+                <div class="avatar-wrapper">
+                  <img id="userAvatar" class="user-avatar" src="" alt="Developer Avatar" width="52" height="52" />
+                  <span class="avatar-live-indicator" title="Active Contributor"></span>
+                </div>
+                <div class="user-title-col">
+                  <div class="user-name-row">
+                    <strong id="userName" class="user-name"></strong>
+                    <a id="userGithubLink" class="user-handle-pill" href="#" target="_blank" rel="noopener">
+                      <svg class="octicon" viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+                      <span>@<span id="userHandle"></span></span>
+                      <svg class="octicon" viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true"><path d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.5.75a.75.75 0 0 1 .75-.75h3.25c.414 0 .75.336.75.75v3.25a.75.75 0 0 1-1.5 0V3.56l-4.22 4.22a.75.75 0 0 1-1.06-1.06l4.22-4.22H11a.75.75 0 0 1-.75-.75Z"/></svg>
+                    </a>
+                  </div>
+                  <p id="userBio" class="user-bio"></p>
+                </div>
+              </div>
+
+              <!-- Metadata Details Grid (Location, Repos, Followers, Website) -->
+              <div class="user-meta-chips" id="userMetaChips"></div>
+            </div>
+
+            <!-- Active Public Repositories Section -->
+            <div class="repos-section" id="reposSection" style="display:none;">
+              <div class="repos-header">
+                <span class="repos-title">Recent Active Repositories</span>
+                <span class="repos-badge">PUBLIC</span>
+              </div>
+              <div class="repos-grid" id="userReposList"></div>
+            </div>
+
+           
+          </div>
+        </section>
+
+        <!-- BOX 4: City Telemetry & Metrics -->
+        <section class="Box box-telemetry" aria-label="City Telemetry & Metrics">
+          <div class="Box-header">
+            <h2 class="Box-title">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              <span>City Telemetry & Metrics</span>
+            </h2>
+            <span
+              style="
+                font-size: 11px;
+                font-family: var(--font-mono);
+                color: var(--color-fg-muted);
+              "
+              >371-DAY ANALYSIS</span
+            >
+          </div>
+
+          <div class="Box-body">
+            <table class="stats-table" id="statsGrid">
+              <tbody>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Total Contributions
+                  </td>
+                  <td id="statCommits">0</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Active Coding Days
+                  </td>
+                  <td id="statActive">0</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Longest Continuous Streak
+                  </td>
+                  <td id="statStreak">0</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Peak Single-Week Output
+                  </td>
+                  <td id="statPeak">0</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Skyline Structural Floors
+                  </td>
+                  <td id="statHeight">0</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Voxel Grid Urban Density
+                  </td>
+                  <td id="statDensity">0%</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Year-over-Year Delta
+                  </td>
+                  <td id="statYoy">-</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Most Productive Day
+                  </td>
+                  <td id="statPeakDay">-</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Peak Output Month
+                  </td>
+                  <td id="statPeakMonth">-</td>
+                </tr>
+                <tr>
+                  <td style="color: var(--color-fg-muted)">
+                    Weekend / Weekday Split
+                  </td>
+                  <td id="statWeekendSplit">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ========================================================================
+       3. README EXPORT & EMBED STUDIO (Full Width Box)
+       ======================================================================== -->
+    <section
+      class="gh-workbench"
+      style="padding-top: 0; max-width: 1720px; margin: 0 auto"
+      aria-label="Export Studio"
+    >
+      <div style="grid-column: 1 / -1">
+        <section class="Box">
+          <div class="Box-header">
+            <h2 class="Box-title">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>README.md Animated SVG Studio</span>
+            </h2>
+            <span style="font-size: 12px; color: var(--color-fg-muted)"
+              >Zero-dependency animated SVG badge for your GitHub profile</span
+            >
+          </div>
+
+          <div class="Box-body">
+            <div class="embed-studio-grid">
+              <!-- Simulated GitHub Profile README Container -->
+              <div class="readme-preview-frame">
+                <div class="readme-preview-header">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                    ></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                  <span>README.md &mdash; Live Profile Preview</span>
+                </div>
+                <div
+                  class="readme-preview-body"
+                  id="pv"
+                  aria-label="Live SVG preview"
+                ></div>
+              </div>
+
+              <!-- Configuration & Output Code Controls -->
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 12px;
+                  "
+                >
+                  <div>
+                    <label
+                      for="svgStyle"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Visual Style</label
+                    >
+                    <select class="form-select" id="svgStyle">
+                      <option value="city">Night City 3D (Isometric)</option>
+                      <option value="pulse">Pulse Matrix (2D Heatmap)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      for="svgPal"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Color Palette</label
+                    >
+                    <select class="form-select" id="svgPal">
+                      <option value="gh" selected>GitHub Emerald</option>
+                      <option value="city">GitHub Dark Green</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Code View Tabs -->
+                <div class="code-tabs export-tabs">
+                  <button class="code-tab tab-btn active" data-tab="md">
+                    Markdown
+                  </button>
+                  <button class="code-tab tab-btn" data-tab="html">HTML</button>
+                  <button class="code-tab tab-btn" data-tab="raw">
+                    Raw SVG
+                  </button>
+                </div>
+
+                <textarea
+                  class="gh-code-box"
+                  id="svgsrc"
+                  rows="4"
+                  readonly
+                  aria-label="SVG embed code"
+                ></textarea>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                  <button class="btn btn-primary" id="cpsvg">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <rect x="9" y="9" width="13" height="13"></rect>
+                      <path
+                        d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+                      ></path>
+                    </svg>
+                    <span>Copy Embed Code</span>
+                  </button>
+                  <button class="btn" id="downloadSvgBtn">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+                      ></path>
+                      <polyline points="7 10 12 15 17 10"></polyline>
+                      <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Download .svg File</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+       4. CLEAN TOOL FOOTER
+       ======================================================================== -->
+    <footer class="gh-footer">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <svg
+          height="20"
+          viewBox="0 0 16 16"
+          version="1.1"
+          width="20"
+          aria-hidden="true"
+          fill="currentColor"
+        >
+          <path
+            d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+          ></path>
+        </svg>
+        <span
+          >GitSkyline &mdash; 3D GitHub Contribution Visualizer & README
+          Embed Studio</span
+        >
+      </div>
+
+      <div
+        style="
+          font-family: var(--font-mono);
+          font-size: 11px;
+          color: var(--color-fg-muted);
+          display: flex;
+          gap: 12px;
+          align-items: center;
+        "
+      >
+        <span>Press <kbd class="kbd">?</kbd> for keyboard shortcuts</span>
+        <span>&bull;</span>
+        <span>Three.js WebGL Engine</span>
+      </div>
+    </footer>
+
+    <!-- ========================================================================
+       5. SHORTCUTS DIALOG & TOAST NOTIFICATION
+       ======================================================================== -->
+    <dialog class="gh-modal" id="shortcutsModal" aria-labelledby="shortcutsTitle">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid var(--color-border-default);
+          padding-bottom: 12px;
+          margin-bottom: 14px;
+        "
+      >
+        <h2 id="shortcutsTitle" style="margin: 0; font-size: 15px; font-weight: 600">
+          Developer Keyboard Shortcuts
+        </h2>
+        <button class="btn btn-sm" id="closeModal" aria-label="Close shortcuts modal">&times;</button>
+      </div>
+      <div
+        style="
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          font-size: 13px;
+        "
+      >
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Toggle Auto-Orbit</span>
+          <span class="kbd">Space</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Toggle Light / Dark Theme</span>
+          <span class="kbd">T</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Toggle Day / Night Lighting</span>
+          <span class="kbd">D</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Replay City Growth Wave</span>
+          <span class="kbd">R</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Camera Presets</span>
+          <span><span class="kbd">1</span> Iso &bull; <span class="kbd">2</span> Plan &bull; <span class="kbd">3</span> Street &bull; <span class="kbd">4</span> Tour</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Export Social Card</span>
+          <span class="kbd">C</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Cycle Archive Years</span>
+          <span><span class="kbd">&larr;</span> / <span class="kbd">&rarr;</span></span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Export 3D STL Model</span>
+          <span class="kbd">E</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Take 3D Viewport Snapshot</span>
+          <span class="kbd">S</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Toggle Fullscreen Viewport</span>
+          <span class="kbd">F</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Orbit / Zoom Camera</span>
+          <span
+            ><span class="kbd">Left Drag</span> /
+            <span class="kbd">Wheel</span></span
+          >
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+
+    <!-- Application Modules -->
+    <script src="js/constants.js" defer></script>
+    <script src="js/state.js" defer></script>
+    <script src="js/city3d.js" defer></script>
+    <script src="js/editor.js" defer></script>
+    <script src="js/github.js" defer></script>
+    <script src="js/svg-export.js" defer></script>
+    <script src="js/app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>404 — Skyline Sector Not Found | GitSkyline</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <style>
+      .not-found-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+        text-align: center;
+        padding: 24px;
+      }
+      .not-found-box {
+        background-color: var(--color-canvas-default);
+        border: 1px solid var(--color-border-default);
+        padding: 40px 32px;
+        max-width: 520px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .not-found-code {
+        font-family: var(--font-mono);
+        font-size: 64px;
+        font-weight: 800;
+        color: var(--color-primer-green);
+        line-height: 1;
+        letter-spacing: -2px;
+      }
+      .not-found-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--color-fg-default);
+        margin: 0;
+      }
+      .not-found-desc {
+        font-size: 13.5px;
+        color: var(--color-fg-muted);
+        line-height: 1.5;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="gh-header" role="banner">
+      <div class="gh-header-left">
+        <a class="gh-octocat-logo" href="/" aria-label="GitSkyline Home">
+          <svg
+            class="brand-mark-svg"
+            height="28"
+            viewBox="0 0 32 32"
+            width="28"
+            aria-hidden="true"
+            fill="none"
+          >
+            <!-- Foundation Baseline -->
+            <rect class="logo-base" x="2" y="30" width="28" height="2" />
+            <!-- Column 1: Low Tower -->
+            <rect class="logo-l1" x="3" y="24" width="5" height="5" />
+            <rect class="logo-l2" x="3" y="18" width="5" height="5" />
+            <!-- Column 2: High Tower -->
+            <rect class="logo-l2" x="10" y="24" width="5" height="5" />
+            <rect class="logo-l3" x="10" y="18" width="5" height="5" />
+            <rect class="logo-l3" x="10" y="12" width="5" height="5" />
+            <rect class="logo-l4" x="10" y="6" width="5" height="5" />
+            <!-- Column 3: Peak Skyscraper (5 blocks + spire) -->
+            <rect class="logo-l4" x="18.5" y="1" width="2" height="4" />
+            <rect class="logo-l4" x="17" y="6" width="5" height="5" />
+            <rect class="logo-l4" x="17" y="12" width="5" height="5" />
+            <rect class="logo-l3" x="17" y="18" width="5" height="5" />
+            <rect class="logo-l2" x="17" y="24" width="5" height="5" />
+            <!-- Column 4: Mid Tower -->
+            <rect class="logo-l2" x="24" y="24" width="5" height="5" />
+            <rect class="logo-l3" x="24" y="18" width="5" height="5" />
+            <rect class="logo-l3" x="24" y="12" width="5" height="5" />
+          </svg>
+          <div class="tool-brand-text">
+            <span class="tool-name">GITSKYLINE</span>
+            <span class="tool-tag">404 Error</span>
+          </div>
+        </a>
+      </div>
+    </header>
+
+    <main class="not-found-container" role="main">
+      <div class="not-found-box">
+        <span class="not-found-code">404</span>
+        <h1 class="not-found-title">Plot Not Found in GitSkyline</h1>
+        <p class="not-found-desc">
+          The requested coordinate or page does not exist in this skyline grid. Check the URL or return to the main visualizer.
+        </p>
+        <a href="/" class="btn btn-primary" style="margin-top: 8px; text-decoration: none; padding: 8px 18px;">
+          Return to 3D Skyline
+        </a>
+      </div>
+    </main>
+
+    <footer class="gh-footer" role="contentinfo">
+      <div>GitSkyline &bull; GitHub 3D Contribution Visualizer</div>
+      <div>Zero-dependency static WebGL engine</div>
+    </footer>
+  </body>
+</html>

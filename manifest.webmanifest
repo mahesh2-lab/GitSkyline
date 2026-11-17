@@ -1,0 +1,23 @@
+{
+  "name": "GitSkyline — 3D GitHub Visualizer",
+  "short_name": "GitSkyline",
+  "description": "Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and standalone animated SVGs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "32x32",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "gitskyline-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

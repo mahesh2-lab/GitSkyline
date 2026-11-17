@@ -1,0 +1,5 @@
+# robots.txt for GitSkyline
+User-agent: *
+Allow: /
+
+Sitemap: https://gitskyline.dev/sitemap.xml
