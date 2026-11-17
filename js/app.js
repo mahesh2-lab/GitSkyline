@@ -4,7 +4,7 @@
    ========================================================================== */
 
 function copyShareLink() {
-  const user = currentUser || "mahesh2-lab";
+  const user = currentUser || "octocat";
   const year = currentYear || "2026";
   const url = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(user)}&year=${encodeURIComponent(year)}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -93,14 +93,14 @@ function init() {
   const btnStl = $("#exportStlBtn");
   if (btnStl) {
     btnStl.onclick = () => {
-      exportSTL(currentUser || "mahesh2-lab", currentYear || "2026");
+      exportSTL(currentUser || "octocat", currentYear || "2026");
     };
   }
 
   const btnCard = $("#exportCardBtn");
   if (btnCard) {
     btnCard.onclick = () => {
-      exportSocialCard(currentUser || "mahesh2-lab", currentYear || "2026");
+      exportSocialCard(currentUser || "octocat", currentYear || "2026");
     };
   }
 
@@ -273,7 +273,7 @@ function init() {
     } else if (e.key === "f" || e.key === "F") {
       toggleFullscreen();
     } else if (e.key === "e" || e.key === "E") {
-      exportSTL(currentUser || "mahesh2-lab", currentYear || "2026");
+      exportSTL(currentUser || "octocat", currentYear || "2026");
     } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       // Cycle through available year tabs
       const tabs = Array.from(document.querySelectorAll(".year-tab-btn"));
@@ -307,7 +307,7 @@ requestAnimationFrame((t) => {
   frame(t);
 });
 
-// Auto-load GitHub profile from URL query param or default to mahesh2-lab
+// Auto-load GitHub profile from URL query param or default to octocat
 const urlUser = new URLSearchParams(window.location.search).get("user");
-const bootUser = urlUser ? urlUser.trim() : "mahesh2-lab";
+const bootUser = urlUser ? urlUser.trim() : "octocat";
 doFetchUser(bootUser);

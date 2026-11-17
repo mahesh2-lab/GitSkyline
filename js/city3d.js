@@ -1768,7 +1768,7 @@ window.exportSTL = exportSTL;
 
 async function exportSocialCard(username, year) {
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  const user = username || currentUser || "mahesh2-lab";
+  const user = username || currentUser || "octocat";
   const yr = year || currentYear || "2026";
   const profile = userProfile || {};
 

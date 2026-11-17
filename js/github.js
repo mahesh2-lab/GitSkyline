@@ -50,13 +50,13 @@ function showCityLoaderError(username, errorMsg) {
   const sub = $("#loaderSubText");
   const meta = $("#loaderMetaText");
   if (sub) sub.textContent = errorMsg || `Could not fetch GitHub activity for @${username}`;
-  if (meta) meta.innerHTML = `<button class="btn btn-sm" onclick="doFetchUser('${escapeHtml(username)}')">Retry</button> <button class="btn btn-sm" onclick="doFetchUser('mahesh2-lab')" style="margin-left:6px;">Load Demo City</button>`;
+  if (meta) meta.innerHTML = `<button class="btn btn-sm" onclick="doFetchUser('${escapeHtml(username)}')">Retry</button> <button class="btn btn-sm" onclick="doFetchUser('octocat')" style="margin-left:6px;">Load Demo City</button>`;
 }
 
 /* 1-Click Direct API Fetch */
 async function doFetchUser(userOverride) {
   const input = $("#uname");
-  const user = (userOverride || input.value).trim().replace(/^@/, "") || "mahesh2-lab";
+  const user = (userOverride || input.value).trim().replace(/^@/, "") || "octocat";
   input.value = user;
   currentUser = user;
 

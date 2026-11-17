@@ -12,7 +12,7 @@ let orbit = true;
 let dirty = true;
 
 // Active Profile & Year State
-let currentUser = "mahesh2-lab";
+let currentUser = "octocat";
 let currentYear = "2026";
 window.currentUser = currentUser;
 window.currentYear = currentYear;
