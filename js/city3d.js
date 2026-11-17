@@ -463,11 +463,434 @@ function helipad(p, x, y, z, sz) {
 }
 
 /* ==========================================================================
+   ADVANCED 3D MODELS: Bicycles, Cyclists, Buses, Trucks, Helicopters, Ships
+   ========================================================================== */
+
+// Detailed 3D Bicycle & Rider Figure
+function createBike({ hasRider = false, color = "#238636", riderCol = "#f0f6fc", helmetCol = "#39d353" } = {}) {
+  const q = new THREE.Group();
+  const tireM = M("#181a1d", { roughness: 0.9 });
+  const metalM = M("#949ba6", { metalness: 0.85, roughness: 0.25 });
+  const frameM = M(color, { roughness: 0.35, metalness: 0.6 });
+
+  // Front & Rear Wheels (thin cylinders rotated horizontally)
+  [
+    [-0.08, 0.035],
+    [0.08, 0.035],
+  ].forEach(([wx, wy]) => {
+    const wh = new THREE.Mesh(CYL, tireM);
+    wh.scale.set(0.036, 0.008, 0.036);
+    wh.rotation.z = Math.PI / 2;
+    wh.position.set(wx, wy, 0);
+    q.add(wh);
+
+    // Spokes/Hub rim
+    const hub = new THREE.Mesh(CYL, metalM);
+    hub.scale.set(0.012, 0.009, 0.012);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(wx, wy, 0);
+    q.add(hub);
+  });
+
+  // Diamond Frame Structure
+  bx(q, 0.01, 0.075, 0.01, -0.01, 0.035, 0, frameM); // Seat tube
+  bx(q, 0.09, 0.01, 0.01, 0.035, 0.095, 0, frameM); // Top tube
+  bx(q, 0.095, 0.01, 0.01, 0.032, 0.065, 0, frameM); // Down tube
+  bx(q, 0.075, 0.008, 0.012, -0.045, 0.055, 0, frameM); // Rear stays
+  bx(q, 0.01, 0.07, 0.012, 0.075, 0.055, 0, metalM); // Front fork
+
+  // Saddle & Handlebars
+  bx(q, 0.032, 0.01, 0.02, -0.018, 0.11, 0, M("#111111", { roughness: 0.8 }));
+  bx(q, 0.008, 0.025, 0.008, 0.075, 0.105, 0, metalM); // Stem
+  bx(q, 0.01, 0.008, 0.065, 0.075, 0.12, 0, metalM); // Handlebars
+  bx(q, 0.012, 0.01, 0.012, 0.075, 0.12, -0.03, M("#111111"));
+  bx(q, 0.012, 0.01, 0.012, 0.075, 0.12, 0.03, M("#111111"));
+
+  // Front LED Headlight & Rear Red Reflector
+  bx(q, 0.008, 0.01, 0.01, 0.082, 0.115, 0, M("#fff8db", { emissive: "#fff8db", emissiveIntensity: night ? 1.8 : 0.3 }));
+  bx(q, 0.006, 0.008, 0.008, -0.028, 0.10, 0, M("#cf222e", { emissive: "#cf222e", emissiveIntensity: night ? 1.8 : 0.3 }));
+
+  // Cyclist Figure
+  if (hasRider) {
+    const riderM = M(riderCol, { roughness: 0.8 });
+    const riderGroup = new THREE.Group();
+    // Torso (leaning forward into cycling posture)
+    const torso = bx(riderGroup, 0.042, 0.065, 0.036, 0.015, 0.13, 0, riderM);
+    torso.rotation.z = -0.18;
+
+    // Head with Aerodynamic Helmet
+    const head = new THREE.Mesh(ICO, M(helmetCol, { roughness: 0.5 }));
+    head.scale.set(0.024, 0.024, 0.024);
+    head.position.set(0.04, 0.185, 0);
+    head.castShadow = true;
+    riderGroup.add(head);
+
+    // Arms reaching to handlebars
+    bx(riderGroup, 0.05, 0.01, 0.038, 0.045, 0.13, 0, riderM);
+    // Legs
+    bx(riderGroup, 0.028, 0.06, 0.032, -0.005, 0.07, 0, M("#1e232a", { roughness: 0.9 }));
+
+    q.add(riderGroup);
+    q.userData.rider = riderGroup;
+  }
+
+  return q;
+}
+
+// Single Parked Bicycle locked to sidewalk/post
+function parkedBike(p, x, z, y, rot = 0, col = "#238636") {
+  const b = createBike({ hasRider: false, color: col });
+  b.position.set(x, y, z);
+  b.rotation.y = rot;
+  b.rotation.z = 0.08; // Natural kickstand lean
+  p.add(b);
+  return b;
+}
+
+// Modern City Bike-Share Docking Terminal & Station
+function bikeShareStation(p, x, z, y, count = 4, rot = 0) {
+  const g = new THREE.Group();
+  // Payment Kiosk / Solar Totem
+  bx(g, 0.07, 0.22, 0.06, 0, 0, 0, M("#21262d", { metalness: 0.8, roughness: 0.3 }));
+  // Glowing Primer Green interactive screen
+  bx(g, 0.01, 0.06, 0.04, 0.036, 0.12, 0, M("#39d353", { emissive: "#238636", emissiveIntensity: night ? 1.5 : 0.3 }));
+  // Angled solar top cap
+  bx(g, 0.09, 0.008, 0.07, 0, 0.22, 0, M("#0d1117", { metalness: 0.9 }));
+
+  // Steel docking rail
+  const railLen = count * 0.16 + 0.04;
+  bx(g, 0.1, 0.025, railLen, -0.01, 0, railLen / 2 + 0.04, M("#484f58", { metalness: 0.7 }));
+
+  // Docked bicycles
+  const bikeColors = ["#238636", "#39d353", "#d29922", "#2ea043", "#e8e8e8"];
+  for (let k = 0; k < count; k++) {
+    const dz = 0.08 + k * 0.16;
+    bx(g, 0.03, 0.08, 0.03, -0.01, 0.025, dz, M("#30363d"));
+    // ~75% occupied slots
+    if ((k + 1) % 4 !== 0) {
+      const b = createBike({ hasRider: false, color: bikeColors[k % bikeColors.length] });
+      b.position.set(-0.06, 0, dz);
+      b.rotation.y = 0;
+      g.add(b);
+    }
+  }
+
+  g.position.set(x, y, z);
+  g.rotation.y = rot;
+  p.add(g);
+  return g;
+}
+
+// Inverted Stainless Steel U-Bike Racks
+function uBikeRack(p, x, z, y, count = 2, rot = 0) {
+  const g = new THREE.Group();
+  const rackM = M("#8b949e", { metalness: 0.85, roughness: 0.2 });
+  for (let k = 0; k < count; k++) {
+    const dz = k * 0.18;
+    // Inverted U tube
+    bx(g, 0.012, 0.12, 0.012, -0.04, 0, dz, rackM);
+    bx(g, 0.012, 0.12, 0.012, 0.04, 0, dz, rackM);
+    bx(g, 0.09, 0.012, 0.012, 0, 0.115, dz, rackM);
+    // Commuter bike locked to first post
+    if (k === 0) {
+      const b = createBike({ hasRider: false, color: "#238636" });
+      b.position.set(0, 0, dz + 0.02);
+      b.rotation.y = 0;
+      b.rotation.z = 0.06;
+      g.add(b);
+    }
+  }
+  g.position.set(x, y, z);
+  g.rotation.y = rot;
+  p.add(g);
+  return g;
+}
+
+// Modern Public Transit Commuter Bus
+function createBusModel(col = "#1f883d") {
+  const q = new THREE.Group();
+  // Main chassis
+  bx(q, 0.72, 0.15, 0.22, 0, 0.075, 0, M(col, { roughness: 0.35, metalness: 0.5 }));
+  // White roof tier
+  bx(q, 0.70, 0.035, 0.21, 0, 0.15, 0, M("#f6f8fa", { roughness: 0.4 }));
+  // Wrap-around panoramic window glass band
+  bx(q, 0.69, 0.075, 0.222, 0.01, 0.09, 0, M("#161b22", { roughness: 0.1, metalness: 0.9 }));
+  // Illuminated route headsign
+  bx(q, 0.01, 0.025, 0.14, 0.362, 0.15, 0, M("#ffd580", { emissive: "#ffd580", emissiveIntensity: night ? 2.5 : 0.4 }));
+  // Roof AC pods
+  bx(q, 0.16, 0.025, 0.14, -0.1, 0.175, 0, M("#d0d7de"));
+  // 6 Wheels
+  const wheelM = M("#111111", { roughness: 0.9 });
+  [
+    [0.22, -0.11], [0.22, 0.11],
+    [-0.18, -0.11], [-0.18, 0.11],
+    [-0.26, -0.11], [-0.26, 0.11],
+  ].forEach(([wx, wz]) => {
+    const wh = new THREE.Mesh(CYL, wheelM);
+    wh.scale.set(0.042, 0.018, 0.042);
+    wh.rotation.z = Math.PI / 2;
+    wh.position.set(wx, 0.042, wz);
+    q.add(wh);
+  });
+  // Headlights & Taillights
+  bx(q, 0.01, 0.022, 0.18, 0.362, 0.05, 0, M("#fff8db", { emissive: "#fff8db", emissiveIntensity: night ? 2.0 : 0.3 }));
+  bx(q, 0.01, 0.022, 0.18, -0.362, 0.05, 0, M("#cf222e", { emissive: "#cf222e", emissiveIntensity: night ? 2.0 : 0.3 }));
+  return q;
+}
+
+// Commercial Delivery Parcel Box Truck
+function createTruckModel(col = "#e2e8f0") {
+  const q = new THREE.Group();
+  // Driver Cab
+  bx(q, 0.20, 0.13, 0.19, 0.15, 0.065, 0, M("#21262d", { roughness: 0.35, metalness: 0.6 }));
+  // Windshield & Side Windows
+  bx(q, 0.06, 0.055, 0.17, 0.195, 0.095, 0, M("#161b22", { roughness: 0.1, metalness: 0.9 }));
+  // Roof Wind Deflector Fairing
+  bx(q, 0.12, 0.04, 0.17, 0.13, 0.135, 0, M("#30363d"));
+  // Cargo Box
+  bx(q, 0.34, 0.18, 0.21, -0.12, 0.09, 0, M(col, { roughness: 0.5, metalness: 0.2 }));
+  // Primer Green Livery Stripe
+  bx(q, 0.342, 0.02, 0.212, -0.12, 0.12, 0, M("#238636"));
+  // Wheels
+  const wheelM = M("#111111", { roughness: 0.9 });
+  [
+    [0.18, -0.10], [0.18, 0.10],
+    [-0.14, -0.10], [-0.14, 0.10],
+    [-0.22, -0.10], [-0.22, 0.10],
+  ].forEach(([wx, wz]) => {
+    const wh = new THREE.Mesh(CYL, wheelM);
+    wh.scale.set(0.042, 0.018, 0.042);
+    wh.rotation.z = Math.PI / 2;
+    wh.position.set(wx, 0.042, wz);
+    q.add(wh);
+  });
+  // Headlights & Taillights
+  bx(q, 0.01, 0.02, 0.15, 0.252, 0.045, 0, M("#fff8db", { emissive: "#fff8db", emissiveIntensity: night ? 2.0 : 0.3 }));
+  bx(q, 0.01, 0.02, 0.15, -0.292, 0.045, 0, M("#cf222e", { emissive: "#cf222e", emissiveIntensity: night ? 2.0 : 0.3 }));
+  return q;
+}
+
+// Executive Rooftop Helicopter with Spinning Rotors
+function createHelicopter(color = "#161b22") {
+  const q = new THREE.Group();
+  const bodyM = M(color, { roughness: 0.25, metalness: 0.75 });
+  const darkGlassM = M("#0d1117", { roughness: 0.1, metalness: 0.95 });
+  const metalM = M("#cbd5e1", { metalness: 0.9, roughness: 0.15 });
+
+  // Fuselage Main Cabin
+  bx(q, 0.22, 0.08, 0.11, -0.01, 0.04, 0, bodyM);
+
+  // Aerodynamic Cockpit Nose
+  const nose = new THREE.Mesh(SPH, darkGlassM);
+  nose.scale.set(0.075, 0.065, 0.054);
+  nose.position.set(0.09, 0.045, 0);
+  q.add(nose);
+
+  // Twin Tubular Landing Skids
+  [-0.055, 0.055].forEach((sz) => {
+    const skid = new THREE.Mesh(CYL, metalM);
+    skid.scale.set(0.007, 0.24, 0.007);
+    skid.rotation.z = Math.PI / 2;
+    skid.position.set(-0.01, 0.007, sz);
+    q.add(skid);
+
+    [-0.06, 0.04].forEach((sx) => {
+      bx(q, 0.006, 0.035, 0.006, sx, 0.007, sz, metalM);
+    });
+  });
+
+  // Tail Boom & Stabilizers
+  bx(q, 0.22, 0.022, 0.022, -0.21, 0.055, 0, bodyM);
+  bx(q, 0.035, 0.07, 0.008, -0.31, 0.08, 0, bodyM); // Vertical tail fin
+  bx(q, 0.03, 0.006, 0.08, -0.27, 0.06, 0, bodyM); // Horizontal stabilizer
+
+  // Main Rotor System
+  const rotorMast = new THREE.Group();
+  rotorMast.position.set(0, 0.08, 0);
+  cyl(rotorMast, 0.012, 0.035, 0, 0, 0, metalM);
+
+  const mainRotor = new THREE.Group();
+  mainRotor.position.set(0, 0.035, 0);
+  cyl(mainRotor, 0.025, 0.008, 0, 0, 0, metalM);
+  const bladeM = M("#21262d", { metalness: 0.8, roughness: 0.3 });
+  [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].forEach((rot) => {
+    const blade = new THREE.Group();
+    blade.rotation.y = rot;
+    bx(blade, 0.16, 0.003, 0.018, 0.08, 0, 0, bladeM);
+    bx(blade, 0.018, 0.004, 0.018, 0.155, 0, 0, M("#f1c40f"));
+    mainRotor.add(blade);
+  });
+  rotorMast.add(mainRotor);
+  q.add(rotorMast);
+
+  // Tail Rotor System
+  const tailRotor = new THREE.Group();
+  tailRotor.position.set(-0.31, 0.11, 0.006);
+  [0, Math.PI / 2].forEach((rot) => {
+    const blade = new THREE.Group();
+    blade.rotation.x = rot;
+    bx(blade, 0.006, 0.045, 0.002, 0, 0, 0, M("#ffd580"));
+    tailRotor.add(blade);
+  });
+  q.add(tailRotor);
+
+  // Starboard & Port Navigation Lights
+  bx(q, 0.008, 0.008, 0.008, 0.02, 0.05, 0.058, M("#2ea043", { emissive: "#2ea043", emissiveIntensity: night ? 2.5 : 0.5 }));
+  bx(q, 0.008, 0.008, 0.008, 0.02, 0.05, -0.058, M("#cf222e", { emissive: "#cf222e", emissiveIntensity: night ? 2.5 : 0.5 }));
+
+  q.userData.mainRotor = mainRotor;
+  q.userData.tailRotor = tailRotor;
+  return q;
+}
+
+// Maritime Harbor Ships & Watercraft
+function createShipModel(type = "cargo") {
+  const q = new THREE.Group();
+  if (type === "cargo") {
+    // Red Keel & Dark Hull
+    bx(q, 3.8, 0.14, 0.78, 0, 0.07, 0, M("#8a2b2b", { roughness: 0.8 }));
+    bx(q, 4.0, 0.16, 0.82, 0, 0.21, 0, M("#1e232a", { roughness: 0.6 }));
+    const bow = new THREE.Mesh(HIP, M("#1e232a", { roughness: 0.6 }));
+    bow.scale.set(0.45, 0.3, 0.82);
+    bow.rotation.y = Math.PI / 2;
+    bow.position.set(2.0, 0.18, 0);
+    q.add(bow);
+
+    // Bridge Tower Superstructure at stern
+    const bridgeX = -1.2;
+    bx(q, 0.65, 0.35, 0.65, bridgeX, 0.36, 0, M("#f6f8fa", { roughness: 0.4 }));
+    bx(q, 0.45, 0.08, 0.66, bridgeX + 0.05, 0.52, 0, M("#161b22", { roughness: 0.1, metalness: 0.9 }));
+    cyl(q, 0.06, 0.18, bridgeX - 0.15, 0.58, 0, M("#238636"));
+    cyl(q, 0.01, 0.22, bridgeX + 0.1, 0.62, 0, M("#d0d7de", { metalness: 0.9 }));
+
+    // Cargo Container Stacks on deck
+    const containerColors = ["#238636", "#c0392b", "#d29922", "#30363d", "#3fb950", "#f6f8fa"];
+    for (let bay = 0; bay < 4; bay++) {
+      const bxPos = 0.8 - bay * 0.55;
+      [-0.18, 0.18].forEach((bzPos, row) => {
+        const col1 = containerColors[(bay * 3 + row) % containerColors.length];
+        const col2 = containerColors[(bay * 2 + row + 3) % containerColors.length];
+        bx(q, 0.48, 0.11, 0.28, bxPos, 0.34, bzPos, M(col1, { roughness: 0.5 }));
+        bx(q, 0.48, 0.11, 0.28, bxPos, 0.45, bzPos, M(col2, { roughness: 0.5 }));
+      });
+    }
+
+    // Navigation Lights
+    bx(q, 0.03, 0.03, 0.03, bridgeX + 0.2, 0.55, 0.34, M("#2ea043", { emissive: "#2ea043", emissiveIntensity: night ? 3.0 : 0.5 }));
+    bx(q, 0.03, 0.03, 0.03, bridgeX + 0.2, 0.55, -0.34, M("#cf222e", { emissive: "#cf222e", emissiveIntensity: night ? 3.0 : 0.5 }));
+  } else if (type === "tug") {
+    // Harbor Tugboat
+    bx(q, 1.4, 0.22, 0.58, 0, 0.11, 0, M("#1e232a", { roughness: 0.7 }));
+    bx(q, 0.55, 0.22, 0.42, -0.1, 0.26, 0, M("#f6f8fa", { roughness: 0.4 }));
+    bx(q, 0.42, 0.08, 0.43, -0.05, 0.38, 0, M("#161b22", { roughness: 0.1, metalness: 0.9 }));
+    cyl(q, 0.045, 0.16, -0.22, 0.42, 0, M("#d29922"));
+    cyl(q, 0.05, 0.5, 0.68, 0.18, 0, M("#111111", { roughness: 0.9 }));
+  } else {
+    // Modern Motor Yacht
+    bx(q, 1.8, 0.18, 0.52, 0, 0.09, 0, M("#f6f8fa", { roughness: 0.2, metalness: 0.6 }));
+    bx(q, 0.9, 0.14, 0.38, -0.1, 0.22, 0, M("#f6f8fa", { roughness: 0.2 }));
+    bx(q, 0.65, 0.07, 0.39, 0.0, 0.24, 0, M("#161b22", { roughness: 0.1, metalness: 0.9 }));
+    bx(q, 0.08, 0.16, 0.34, -0.32, 0.32, 0, M("#f6f8fa"));
+  }
+  return q;
+}
+
+// Transit Bus Stop Shelter with Bench & Digital Arrivals Screen
+function busStopShelter(p, x, z, y, rot = 0) {
+  const g = new THREE.Group();
+  const steelM = M("#30363d", { metalness: 0.8, roughness: 0.3 });
+  const glassM = M("#1a241e", { roughness: 0.1, metalness: 0.9 });
+  bx(g, 0.24, 0.14, 0.01, 0, 0.07, -0.06, glassM);
+  bx(g, 0.015, 0.16, 0.015, -0.11, 0.08, -0.06, steelM);
+  bx(g, 0.015, 0.16, 0.015, 0.11, 0.08, -0.06, steelM);
+  bx(g, 0.26, 0.01, 0.14, 0, 0.16, 0, glassM); // Glass roof
+  bx(g, 0.18, 0.03, 0.04, 0, 0.035, -0.03, M("#6b492a", { roughness: 0.85 })); // Timber bench
+  bx(g, 0.035, 0.14, 0.015, 0.13, 0.07, 0.02, M("#39d353", { emissive: "#238636", emissiveIntensity: night ? 1.5 : 0.3 }));
+
+  g.position.set(x, y, z);
+  g.rotation.y = rot;
+  p.add(g);
+  return g;
+}
+
+// Classic Fire Hydrant
+function fireHydrant(p, x, z, y) {
+  const g = new THREE.Group();
+  const hydM = M("#cf222e", { roughness: 0.5, metalness: 0.4 });
+  cyl(g, 0.02, 0.06, 0, 0.03, 0, hydM);
+  cyl(g, 0.024, 0.015, 0, 0.06, 0, hydM);
+  bx(g, 0.01, 0.01, 0.01, 0, 0.07, 0, M("#ffd580"));
+  bx(g, 0.055, 0.014, 0.014, 0, 0.04, 0, hydM);
+  g.position.set(x, y, z);
+  p.add(g);
+  return g;
+}
+
+// Rooftop Photovoltaic Solar Panel Array
+function solarArray(p, x, y, z, w = 0.38, d = 0.22) {
+  const g = new THREE.Group();
+  const frameM = M("#484f58", { metalness: 0.8, roughness: 0.3 });
+  const panelM = M("#132337", { metalness: 0.85, roughness: 0.15 });
+
+  const panel = bx(g, w, 0.01, d, 0, 0.06, 0, panelM);
+  panel.rotation.x = 0.35; // Angled to sunlight
+
+  bx(g, 0.01, 0.08, 0.01, -w / 2 + 0.02, 0.04, -d / 2 + 0.02, frameM);
+  bx(g, 0.01, 0.08, 0.01, w / 2 - 0.02, 0.04, -d / 2 + 0.02, frameM);
+  bx(g, 0.01, 0.03, 0.01, -w / 2 + 0.02, 0.015, d / 2 - 0.02, frameM);
+  bx(g, 0.01, 0.03, 0.01, w / 2 - 0.02, 0.015, d / 2 - 0.02, frameM);
+
+  g.position.set(x, y, z);
+  p.add(g);
+  return g;
+}
+
+// Parabolic Satellite Radar Dish
+function satelliteDish(p, x, y, z) {
+  const g = new THREE.Group();
+  const metalM = M("#cbd5e1", { metalness: 0.9, roughness: 0.2 });
+  cyl(g, 0.012, 0.12, 0, 0.06, 0, metalM);
+
+  const dish = new THREE.Mesh(CONE, M("#e2e8f0", { roughness: 0.5, metalness: 0.4 }));
+  dish.scale.set(0.08, 0.035, 0.08);
+  dish.rotation.x = -Math.PI / 3;
+  dish.rotation.y = 0.5;
+  dish.position.set(0, 0.12, 0);
+  g.add(dish);
+
+  g.position.set(x, y, z);
+  p.add(g);
+  return g;
+}
+
+// Outdoor Cafe Patio with Umbrella & Seating
+function cafePatio(p, x, z, y) {
+  const g = new THREE.Group();
+  cyl(g, 0.06, 0.05, 0, 0.025, 0, M("#474d56"));
+  cyl(g, 0.008, 0.22, 0, 0.11, 0, M("#d0d7de"));
+  const canopy = new THREE.Mesh(CONE, M("#238636", { roughness: 0.7 }));
+  canopy.scale.set(0.16, 0.06, 0.16);
+  canopy.position.set(0, 0.22, 0);
+  g.add(canopy);
+
+  [-0.09, 0.09].forEach((cx) => {
+    bx(g, 0.04, 0.03, 0.04, cx, 0.015, 0, M("#6b492a"));
+    bx(g, 0.04, 0.06, 0.008, cx, 0.045, 0.016, M("#6b492a"));
+  });
+
+  g.position.set(x, y, z);
+  p.add(g);
+  return g;
+}
+
+/* ==========================================================================
    PROCEDURAL LOT ARCHITECTURE COMPILER (Levels 0 to 4)
    ========================================================================== */
 function buildCell(i) {
   const c = cellG[i];
   while (c.children.length) c.remove(c.children[0]);
+  c.userData.heliRotor = null;
+  c.userData.heliTail = null;
   const lv = g[i],
     r = rng(i * 131 + lv * 7 + 1),
     ex = real[i] ? Math.min(6, (real[i] / 6) | 0) : 0;
@@ -490,6 +913,11 @@ function buildCell(i) {
       const benchM = M("#6b492a", { roughness: 0.85 });
       bx(c, 0.18, 0.03, 0.06, -0.15, y + 0.02, 0.28, benchM);
       bx(c, 0.18, 0.06, 0.015, -0.15, y + 0.05, 0.31, benchM);
+
+      // Park Bike Rack with commuter bicycle & occasional path bike
+      uBikeRack(c, 0.28, -0.22, y + 0.02, 2, 0.3);
+      if (r() < 0.6)
+        parkedBike(c, -0.28, 0.22, y + 0.02, 0.6, pick(["#238636", "#0969da", "#d29922"], r));
     } else if (t < 0.8) {
       // Grand Civic Fountain Plaza
       bx(c, 0.94, 0.02, 0.94, 0, y, 0, M("#ded8ca", { roughness: 0.6 }), false);
@@ -519,6 +947,11 @@ function buildCell(i) {
         [-1, 1],
         [1, 1],
       ].forEach((a) => tree(c, a[0] * 0.36, a[1] * 0.36, y + 0.02, 0.72, r));
+
+      // Modern city bike-share docking terminal
+      bikeShareStation(c, -0.32, 0.32, y + 0.02, 4, 0);
+      // Outdoor cafe terrace patio with umbrella & seating
+      cafePatio(c, 0.26, 0.26, y + 0.02);
     } else {
       // Asphalt Parking Lot
       bx(c, 0.94, 0.016, 0.94, 0, y, 0, M("#262930", { roughness: 0.9 }), false);
@@ -530,6 +963,17 @@ function buildCell(i) {
       pcar(c, -0.15, -0.25, y + 0.016, Math.PI / 2, pick(CARC, r));
       if (r() < 0.75)
         pcar(c, 0.15, 0.25, y + 0.016, Math.PI / 2, pick(CARC, r));
+
+      // Inverted U bike parking rack
+      uBikeRack(c, -0.36, 0.30, y + 0.016, 3, Math.PI / 2);
+      if (r() < 0.35) {
+        const pt = createTruckModel(pick(["#f6f8fa", "#e2e8f0"], r));
+        pt.position.set(0.15, y + 0.016, -0.24);
+        pt.rotation.y = Math.PI / 2;
+        c.add(pt);
+      } else if (r() < 0.65) {
+        parkedBike(c, 0.34, -0.15, y + 0.016, -0.35, "#238636");
+      }
     }
     return;
   }
@@ -559,6 +1003,9 @@ function buildCell(i) {
       // Walkway & Yard Tree
       bx(c, 0.16, 0.012, 0.42, 0.32, y, 0.1, M("#a0aec0"), false);
       tree(c, 0.32, -0.3, y, 0.9, r);
+
+      // Commuter bicycle leaning near cottage walkway
+      parkedBike(c, 0.24, 0.22, y, 0.45, pick(["#238636", "#0969da", "#cf222e", "#d97706"], r));
     } else {
       // Main Street Commercial Storefront
       const w = 0.82,
@@ -571,6 +1018,10 @@ function buildCell(i) {
       // Glowing Storefront Display Window
       bx(c, 0.48, 0.06, 0.012, 0, y + 0.32, -0.05 + d / 2 + 0.005, M("#ffe082", { emissive: "#ffe082", emissiveIntensity: night ? 1.4 : 0.2 }), false);
       roof(c, w, top, r, false);
+
+      // Storefront Bike Rack & Outdoor Cafe Seating
+      uBikeRack(c, -0.32, 0.36, y, 2, 0);
+      if (r() < 0.5) cafePatio(c, 0.26, 0.36, y);
     }
   } else if (lv === 2) {
     // Level 2: Mid-Rise Apartment Block
@@ -578,6 +1029,16 @@ function buildCell(i) {
       b = bld(c, 0.88, 0.88, 1, 0, y, 0, "glass", "#cfc2a0"),
       t = bld(c, 0.78, 0.78, fl - 1, 0, b, 0, "res", pick(RES, r));
     roof(c, 0.78, t, r, r() < 0.65);
+
+    // Ground sidewalk bike rack
+    uBikeRack(c, -0.36, 0.36, y, 3, 0);
+
+    // Rooftop Solar Array or Communications Satellite Dish
+    if (r() < 0.55) {
+      solarArray(c, 0.14, t, -0.05, 0.44, 0.28);
+    } else {
+      satelliteDish(c, 0.18, t, 0.15);
+    }
   } else if (lv === 3) {
     // Level 3: Corporate Office Tower
     const p = bld(c, 0.9, 0.9, 3, 0, y, 0, "tower", pick(TWR, r)),
@@ -585,8 +1046,13 @@ function buildCell(i) {
     bx(c, 0.42, 0.12, 0.42, 0, t, 0, M("#64748b", { metalness: 0.5 }));
     roof(c, 0.52, t, r, false);
 
-    // Communications Spire Mast
+    // Communications Spire Mast, Rooftop Solar Panels & Radar Dish
     cyl(c, 0.014, 0.42, 0.1, t + 0.12, 0.1, M("#cbd5e1", { metalness: 0.8, roughness: 0.2 }));
+    solarArray(c, -0.14, t + 0.12, 0.12, 0.36, 0.22);
+    satelliteDish(c, 0.18, t + 0.12, -0.14);
+
+    // Ground plaza bike share station
+    if (r() < 0.6) bikeShareStation(c, 0.36, 0.38, y, 3, Math.PI / 2);
   } else {
     // Level 4: Megacity Supertall Skyscraper (4 Setback Tiers)
     let h = bld(c, 0.9, 0.9, 4, 0, y, 0, "tower", pick(TWR, r)); // Tier 1: Grand Lobby
@@ -594,8 +1060,15 @@ function buildCell(i) {
     h = bld(c, 0.54, 0.54, 7 + ((r() * 4) | 0), 0, h, 0, "glass", pick(GLS, r)); // Tier 3: Upper Setback
     h = bld(c, 0.36, 0.36, 3, 0, h, 0, "tower", pick(TWR, r)); // Tier 4: Architectural Crown
 
-    // Rooftop Helipad
+    // Rooftop Helipad with Executive 3D Helicopter
     helipad(c, 0, h + 0.01, 0, 0.15);
+
+    const heli = createHelicopter(pick(["#0969da", "#1f2328", "#238636", "#cf222e", "#8250df", "#f6f8fa"], r));
+    heli.position.set(0, h + 0.02, 0);
+    heli.rotation.y = r() * Math.PI * 2;
+    c.add(heli);
+    c.userData.heliRotor = heli.userData.mainRotor;
+    c.userData.heliTail = heli.userData.tailRotor;
 
     // Skyscraper Antenna Mast & Red Flashing Aviation Beacon
     cyl(c, 0.014, 0.95, 0, h, 0, M("#cbd5e1", { metalness: 0.9, roughness: 0.1 }));
@@ -610,6 +1083,9 @@ function buildCell(i) {
    ROADS, HIGHWAYS, PEDESTRIAN CROSSWALKS & AUTONOMOUS TRAFFIC
    ========================================================================== */
 const cars = [],
+  bikes = [],
+  heavyVehicles = [],
+  harborShips = [],
   D3 = new THREE.Object3D();
 let carM, cabM, wheelM, lightP, waterPlane, hoverBox;
 
@@ -629,7 +1105,7 @@ function inst(geo, m, list, shadow) {
   return o;
 }
 
-// Procedural Dynamic Ocean Water
+// Procedural Dynamic Ocean Water & Harbor Shipping Lanes
 function buildWater(TW, TD) {
   const waterGeo = new THREE.PlaneGeometry(900, 900, 32, 32);
   const waterMat = new THREE.MeshStandardMaterial({
@@ -642,6 +1118,31 @@ function buildWater(TW, TD) {
   waterPlane.position.y = -0.46;
   waterPlane.receiveShadow = true;
   scene.add(waterPlane);
+
+  // Spawn Harbor Ships & Watercraft in ocean channels around perimeter
+  const shipConfigs = [
+    // 2 Cargo Container Ships
+    { type: "cargo", axis: "x", dir: 1, minPos: -52, maxPos: 52, fixedPos: 11.5, sp: 0.85, bobFreq: 0.0018, bobPhase: 0 },
+    { type: "cargo", axis: "x", dir: -1, minPos: -52, maxPos: 52, fixedPos: -11.5, sp: 0.75, bobFreq: 0.0021, bobPhase: 2.1 },
+    // 2 Harbor Tugboats
+    { type: "tug", axis: "x", dir: 1, minPos: -38, maxPos: 38, fixedPos: 8.5, sp: 1.1, bobFreq: 0.0028, bobPhase: 1.2 },
+    { type: "tug", axis: "z", dir: -1, minPos: -9, maxPos: 9, fixedPos: 49, sp: 0.9, bobFreq: 0.0026, bobPhase: 3.4 },
+    // 2 Modern Luxury Yachts
+    { type: "yacht", axis: "x", dir: -1, minPos: -42, maxPos: 42, fixedPos: -8.5, sp: 1.35, bobFreq: 0.0025, bobPhase: 4.5 },
+    { type: "yacht", axis: "z", dir: 1, minPos: -9, maxPos: 9, fixedPos: -49, sp: 1.2, bobFreq: 0.0027, bobPhase: 5.2 },
+  ];
+
+  shipConfigs.forEach((cfg) => {
+    const mesh = createShipModel(cfg.type);
+    mesh.castShadow = true;
+    scene.add(mesh);
+    harborShips.push({
+      ...cfg,
+      mesh,
+      pos: cfg.minPos + Math.random() * (cfg.maxPos - cfg.minPos),
+      baseY: -0.44,
+    });
+  });
 }
 
 function buildStatic() {
@@ -702,6 +1203,16 @@ function buildStatic() {
           );
         }),
       );
+
+      // Sidewalk Street Furniture: Bus Shelters, Fire Hydrants & Bike Share
+      if (c % 3 === 1) {
+        busStopShelter(scene, xm, za + 0.16, 0.1, 0);
+      }
+      if (c % 4 === 0) {
+        bikeShareStation(scene, xm + 0.45, zb - 0.16, 0.1, 4, Math.PI);
+      }
+      fireHydrant(scene, xa + 0.16, za + 0.16, 0.1);
+      fireHydrant(scene, xb - 0.16, zb - 0.16, 0.1);
     }
 
   // Avenue Roadways Grid
@@ -811,6 +1322,71 @@ function buildStatic() {
   scene.add(lightP);
   glows.push(lightP);
 
+  // 28 Autonomous Commuter Cyclists in Dedicated Bike Lanes
+  const bikeColors = ["#238636", "#39d353", "#2ea043", "#0969da", "#d29922", "#f6f8fa"];
+  const riderColors = ["#f0f6fc", "#30363d", "#0969da", "#238636", "#e3b341", "#8b949e"];
+  const helmetColors = ["#39d353", "#238636", "#58a6ff", "#f0883e", "#f6f8fa", "#1f2328"];
+
+  for (let k = 0; k < 28; k++) {
+    const v = rr() < 0.45;
+    const dir = rr() < 0.5 ? 1 : -1;
+    const rd = pick(v ? vR : hR, rr);
+    const startBound = (v ? za : xa) - 0.4;
+    const endBound = (v ? zb : xb) + 0.4;
+    const sp = 0.38 + rr() * 0.32;
+
+    const bikeMesh = createBike({
+      hasRider: true,
+      color: pick(bikeColors, rr),
+      riderCol: pick(riderColors, rr),
+      helmetCol: pick(helmetColors, rr),
+    });
+    scene.add(bikeMesh);
+
+    bikes.push({
+      mesh: bikeMesh,
+      rider: bikeMesh.userData.rider,
+      v,
+      s: dir,
+      rd,
+      a: startBound,
+      b: endBound,
+      u: startBound + rr() * (endBound - startBound),
+      sp,
+    });
+  }
+
+  // 14 Autonomous Public Transit Buses & Delivery Box Trucks
+  const busColors = ["#1f883d", "#0969da", "#238636", "#1f2328", "#2ea043"];
+  const truckColors = ["#f6f8fa", "#e2e8f0", "#d0d7de", "#f0f6fc"];
+
+  for (let k = 0; k < 14; k++) {
+    const isBus = k % 2 === 0;
+    const v = rr() < 0.4;
+    const dir = rr() < 0.5 ? 1 : -1;
+    const rd = pick(v ? vR : hR, rr);
+    const startBound = (v ? za : xa) - 0.8;
+    const endBound = (v ? zb : xb) + 0.8;
+    const sp = 0.42 + rr() * 0.35;
+
+    const mesh = isBus
+      ? createBusModel(pick(busColors, rr))
+      : createTruckModel(pick(truckColors, rr));
+    mesh.castShadow = true;
+    scene.add(mesh);
+
+    heavyVehicles.push({
+      mesh,
+      v,
+      s: dir,
+      rd,
+      a: startBound,
+      b: endBound,
+      u: startBound + rr() * (endBound - startBound),
+      sp,
+    });
+  }
+
   // 371 Cell Matrix Parent Groups
   for (let i = 0; i < N; i++) {
     const q = new THREE.Group();
@@ -868,6 +1444,69 @@ function stepCars(dt) {
   });
   carM.instanceMatrix.needsUpdate = cabM.instanceMatrix.needsUpdate = true;
   lightP.geometry.attributes.position.needsUpdate = true;
+}
+
+function stepBikes(dt) {
+  bikes.forEach((b) => {
+    b.u += b.sp * dt;
+    if (b.u > b.b) b.u = b.a;
+    const p = b.s > 0 ? b.u : b.a + b.b - b.u;
+    const o = b.s * 0.48; // riding along outer bike lane/curb shoulder
+    const x = b.v ? b.rd + o : p;
+    const z = b.v ? p : b.rd + o;
+    const th = b.v
+      ? ((b.s > 0 ? -1 : 1) * Math.PI) / 2
+      : b.s > 0
+        ? 0
+        : Math.PI;
+
+    b.mesh.position.set(x, 0.045, z);
+    b.mesh.rotation.y = th;
+
+    if (b.rider) {
+      b.rider.rotation.z = Math.sin(b.u * 12) * 0.04;
+    }
+  });
+}
+
+function stepHeavyTraffic(dt) {
+  heavyVehicles.forEach((h) => {
+    h.u += h.sp * dt;
+    if (h.u > h.b) h.u = h.a;
+    const p = h.s > 0 ? h.u : h.a + h.b - h.u;
+    const o = h.s * 0.26; // vehicular roadway lane
+    const x = h.v ? h.rd + o : p;
+    const z = h.v ? p : h.rd + o;
+    const th = h.v
+      ? ((h.s > 0 ? -1 : 1) * Math.PI) / 2
+      : h.s > 0
+        ? 0
+        : Math.PI;
+
+    h.mesh.position.set(x, 0.042, z);
+    h.mesh.rotation.y = th;
+  });
+}
+
+function stepShips(now, dt) {
+  harborShips.forEach((s) => {
+    s.pos += s.dir * s.sp * dt;
+    if (s.dir > 0 && s.pos > s.maxPos) s.pos = s.minPos;
+    else if (s.dir < 0 && s.pos < s.minPos) s.pos = s.maxPos;
+
+    const x = s.axis === "x" ? s.pos : s.fixedPos;
+    const z = s.axis === "z" ? s.pos : s.fixedPos;
+    const rot = s.axis === "x" ? (s.dir > 0 ? 0 : Math.PI) : (s.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+
+    // Realistic ocean wave buoyancy bobbing and gentle roll/pitch
+    const bob = Math.sin(now * s.bobFreq + s.bobPhase) * 0.035;
+    const roll = Math.cos(now * s.bobFreq * 0.8 + s.bobPhase) * 0.02;
+
+    s.mesh.position.set(x, s.baseY + bob, z);
+    s.mesh.rotation.y = rot;
+    s.mesh.rotation.z = roll;
+    s.mesh.rotation.x = Math.sin(now * s.bobFreq * 1.2 + s.bobPhase) * 0.012;
+  });
 }
 
 /* ==========================================================================
@@ -1341,7 +1980,20 @@ function frame(now) {
     );
   }
 
+  // Rooftop Helicopter Rotors Animation
+  const rotorSpeed = dt * 26;
+  for (let i = 0; i < N; i++) {
+    const cg = cellG[i];
+    if (cg) {
+      if (cg.userData.heliRotor) cg.userData.heliRotor.rotation.y += rotorSpeed;
+      if (cg.userData.heliTail) cg.userData.heliTail.rotation.x += rotorSpeed * 1.5;
+    }
+  }
+
   stepCars(dt);
+  stepBikes(dt);
+  stepHeavyTraffic(dt);
+  stepShips(now, dt);
 
   // Aviation Beacon Pulsing
   const beaconPulse = Math.sin(now / 280) > 0.1 ? 3.5 : 0.3;
