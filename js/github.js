@@ -65,6 +65,7 @@ async function doFetchUser(userOverride) {
     showToast("Enter a GitHub username first");
     return;
   }
+  $(".getting-started")?.remove();
   input.value = user;
   currentUser = user;
 
