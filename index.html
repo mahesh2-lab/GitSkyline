@@ -11,10 +11,9 @@
       name="description"
       content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and standalone animated SVGs with GitSkyline."
     />
-    <link rel="canonical" href="https://gitskyline.dev/" />
+    <link rel="canonical" href="https://gitskyline.heymahesh.in/" />
     <meta name="robots" content="index, follow" />
     <meta name="author" content="Mahesh Chopade" />
-    <meta name="keywords" content="github, 3d skyline, contribution graph, gitskyline, threejs, webgl, developer stats, animated svg, profile readme, commit city" />
 
     <!-- Performance: Preconnect to CDNs & APIs -->
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
@@ -24,20 +23,19 @@
 
     <!-- Open Graph Metadata -->
     <meta property="og:site_name" content="GitSkyline" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="GitSkyline — 3D GitHub Contribution Visualizer &amp; City Sequencer" />
     <meta property="og:description" content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and animated profile SVGs with GitSkyline." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://gitskyline.dev/" />
-    <meta property="og:image" content="https://gitskyline.dev/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="GitSkyline 3D WebGL GitHub Skyline Render" />
+    <meta property="og:url" content="https://gitskyline.heymahesh.in/" />
+    <meta property="og:image" content="https://gitskyline.heymahesh.in/gitskyline-logo.svg" />
+    <meta property="og:image:alt" content="GitSkyline voxel skyline logo in GitHub contribution colors" />
 
     <!-- Twitter Card Metadata -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="GitSkyline — 3D GitHub Contribution Visualizer &amp; City Sequencer" />
     <meta name="twitter:description" content="Transform GitHub contribution graphs into interactive 3D procedural skylines, developer city cards, and animated profile SVGs with GitSkyline." />
-    <meta name="twitter:image" content="https://gitskyline.dev/og-image.png" />
+    <meta name="twitter:image" content="https://gitskyline.heymahesh.in/gitskyline-logo.svg" />
 
     <!-- Theme Color & Mobile Manifest -->
     <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
@@ -50,7 +48,7 @@
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "name": "GitSkyline",
-      "url": "https://gitskyline.dev/",
+      "url": "https://gitskyline.heymahesh.in/",
       "description": "Transform GitHub contribution graphs into interactive 3D procedural skylines, developer social cards, and standalone animated SVGs with GitSkyline.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "All",
@@ -737,10 +735,10 @@
                 <input
                   class="dev-search-input"
                   id="uname"
-                  placeholder="Enter GitHub handle (e.g. octocat)..."
+                  placeholder="Enter a GitHub username"
                   autocomplete="off"
                   spellcheck="false"
-                  value="octocat"
+                  aria-label="GitHub username"
                 />
                 <button
                   type="submit"
@@ -753,6 +751,14 @@
                 </button>
               </div>
             </form>
+
+            <section class="getting-started" aria-labelledby="gettingStartedTitle">
+              <div>
+                <h3 id="gettingStartedTitle">Tourist Guide</h3>
+                <p>Take a quick guided tour of GitSkyline.</p>
+              </div>
+              <button class="tour-start-btn" id="startTourBtn" type="button">Start tour</button>
+            </section>
 
             <!-- Sleek Inline Live Status Bar -->
             <div id="impmsg" class="dev-sync-badge" role="status" aria-live="polite"></div>
@@ -956,10 +962,11 @@
                 <div
                   style="
                     display: grid;
-                    grid-template-columns: 1fr 1fr;
+                    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
                     gap: 12px;
                   "
                 >
+                  <!-- 1. Visual Style -->
                   <div>
                     <label
                       for="svgStyle"
@@ -973,10 +980,14 @@
                       >Visual Style</label
                     >
                     <select class="form-select" id="svgStyle">
-                      <option value="city">Night City 3D (Isometric)</option>
+                      <option value="city" selected>Night City 3D (Isometric)</option>
                       <option value="pulse">Pulse Matrix (2D Heatmap)</option>
+                      <option value="skyline">Skyscraper Skyline (2D)</option>
+                      <option value="wireframe">Cyber Wireframe (Neon Grid)</option>
                     </select>
                   </div>
+
+                  <!-- 2. Color Palette -->
                   <div>
                     <label
                       for="svgPal"
@@ -991,9 +1002,113 @@
                     >
                     <select class="form-select" id="svgPal">
                       <option value="gh" selected>GitHub Emerald</option>
-                      <option value="city">GitHub Dark Green</option>
+                      <option value="cyber">Cyberpunk Neon</option>
+                      <option value="sunset">Sunset Horizon</option>
+                      <option value="synth">Synthwave Purple</option>
+                      <option value="ocean">Ocean Glacier</option>
+                      <option value="slate">Slate Monochrome</option>
+                      <option value="halloween">Halloween Pumpkin</option>
+                      <option value="sakura">Cherry Blossom</option>
                     </select>
                   </div>
+
+                  <!-- 3. Canvas Background -->
+                  <div>
+                    <label
+                      for="svgBg"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Canvas Background</label
+                    >
+                    <select class="form-select" id="svgBg">
+                      <option value="dark" selected>GitHub Dark (#0d1117)</option>
+                      <option value="transparent">Transparent (Adaptive README)</option>
+                      <option value="midnight">Midnight Navy (#090d16)</option>
+                      <option value="light">Light Canvas (#ffffff)</option>
+                    </select>
+                  </div>
+
+                  <!-- 4. Animation Speed -->
+                  <div>
+                    <label
+                      for="svgSpeed"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Animation Speed</label
+                    >
+                    <select class="form-select" id="svgSpeed">
+                      <option value="normal" selected>Ambient Wave (Normal)</option>
+                      <option value="fast">Fast Pulse (Energetic)</option>
+                      <option value="slow">Relaxed Breeze (Slow)</option>
+                      <option value="none">Static (Reduced Motion)</option>
+                    </select>
+                  </div>
+
+                  <!-- 5. Profile Header & Stats -->
+                  <div>
+                    <label
+                      for="svgHeader"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Profile Header &amp; Stats</label
+                    >
+                    <select class="form-select" id="svgHeader">
+                      <option value="stats" selected>Stats Banner (User + Commits)</option>
+                      <option value="none">Compact (Graph Only, No Header)</option>
+                    </select>
+                  </div>
+
+                  <!-- 6. Card Frame & Radius -->
+                  <div>
+                    <label
+                      for="svgRadius"
+                      style="
+                        display: block;
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: var(--color-fg-default);
+                        margin-bottom: 4px;
+                      "
+                      >Border &amp; Corners</label
+                    >
+                    <select class="form-select" id="svgRadius">
+                      <option value="6" selected>Subtle Border (6px Radius)</option>
+                      <option value="12">Rounded Card (12px Radius)</option>
+                      <option value="0">Sharp Frame (0px Radius)</option>
+                      <option value="none">Borderless (Seamless Flow)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Feature Toggles -->
+                <div class="studio-toggles">
+                  <label class="studio-toggle">
+                    <input type="checkbox" id="svgTraffic" checked />
+                    <span>Animated Traffic &amp; Headlights</span>
+                  </label>
+                  <label class="studio-toggle">
+                    <input type="checkbox" id="svgStars" checked />
+                    <span>Stars &amp; Moon Glow</span>
+                  </label>
+                  <label class="studio-toggle">
+                    <input type="checkbox" id="svgShimmer" checked />
+                    <span>Window Shimmer Waves</span>
+                  </label>
                 </div>
 
                 <!-- Code View Tabs -->
@@ -1002,6 +1117,9 @@
                     Markdown
                   </button>
                   <button class="code-tab tab-btn" data-tab="html">HTML</button>
+                  <button class="code-tab tab-btn" data-tab="picture">
+                    Adaptive &lt;picture&gt;
+                  </button>
                   <button class="code-tab tab-btn" data-tab="raw">
                     Raw SVG
                   </button>
@@ -1031,6 +1149,20 @@
                       ></path>
                     </svg>
                     <span>Copy Embed Code</span>
+                  </button>
+                  <button class="btn" id="cpRawSvgBtn">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="16 18 22 12 16 6"></polyline>
+                      <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <span>Copy Raw SVG</span>
                   </button>
                   <button class="btn" id="downloadSvgBtn">
                     <svg
@@ -1241,6 +1373,21 @@
 
     <!-- Floating Toast Notification -->
     <div id="toast"></div>
+
+    <div class="site-tour" id="siteTour" hidden aria-hidden="true">
+      <div class="site-tour-scrim"></div>
+      <section class="site-tour-card" id="siteTourCard" role="dialog" aria-modal="true" aria-labelledby="siteTourTitle" aria-describedby="siteTourText">
+        <div class="site-tour-heading">
+          <span class="site-tour-count">START HERE</span>
+          <button class="site-tour-close" id="siteTourClose" type="button" aria-label="Close tour">&times;</button>
+        </div>
+        <h2 id="siteTourTitle"></h2>
+        <p id="siteTourText"></p>
+        <div class="site-tour-actions">
+          <button class="btn btn-sm btn-primary" id="siteTourNext" type="button">Got it</button>
+        </div>
+      </section>
+    </div>
 
     <!-- Three.js Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>

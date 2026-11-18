@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://gitskyline.dev/sitemap.xml
+Sitemap: https://gitskyline.heymahesh.in/sitemap.xml

@@ -4,7 +4,12 @@
    ========================================================================== */
 
 function copyShareLink() {
-  const user = currentUser || "octocat";
+  const user = currentUser;
+  if (!user) {
+    $("#uname").focus();
+    showToast("Enter a GitHub username first");
+    return;
+  }
   const year = currentYear || "2026";
   const url = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(user)}&year=${encodeURIComponent(year)}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -76,7 +81,84 @@ function toggleTheme() {
 }
 window.toggleTheme = toggleTheme;
 
+let siteTourTarget = null;
+let siteTourHighlight = null;
+
+function positionSiteTourCard() {
+  if (!siteTourTarget) return;
+  const card = $("#siteTourCard");
+  const rect = siteTourTarget.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  const left = Math.max(16, Math.min(innerWidth - cardRect.width - 16, rect.left + rect.width / 2 - cardRect.width / 2));
+  const below = rect.bottom + cardRect.height + 20 <= innerHeight;
+  const top = below
+    ? rect.bottom + 12
+    : Math.max(16, rect.top - cardRect.height - 12);
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+  card.dataset.placement = below ? "below" : "above";
+  card.style.setProperty("--tour-arrow-left", `${Math.max(16, Math.min(cardRect.width - 16, rect.left + rect.width / 2 - left))}px`);
+}
+
+function showSiteTour() {
+  siteTourHighlight?.classList.remove("site-tour-highlight");
+  siteTourTarget = $("#uname");
+  if (!siteTourTarget) return closeSiteTour();
+
+  siteTourTarget.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  siteTourHighlight = siteTourTarget.closest(".dev-search-bar") || siteTourTarget;
+  siteTourHighlight.classList.add("site-tour-highlight");
+  $("#siteTourTitle").textContent = "Enter a GitHub username";
+  $("#siteTourText").textContent = "Type a username here, then select Sync to load its contribution skyline.";
+  requestAnimationFrame(positionSiteTourCard);
+  setTimeout(positionSiteTourCard, 350);
+}
+
+function startSiteTour() {
+  const tour = $("#siteTour");
+  tour.hidden = false;
+  tour.setAttribute("aria-hidden", "false");
+  showSiteTour();
+  $("#siteTourNext").focus();
+}
+
+function closeSiteTour() {
+  const tour = $("#siteTour");
+  siteTourHighlight?.classList.remove("site-tour-highlight");
+  siteTourHighlight = null;
+  siteTourTarget = null;
+  tour.hidden = true;
+  tour.setAttribute("aria-hidden", "true");
+  $("#startTourBtn").focus();
+}
+
 function init() {
+  $("#startTourBtn").onclick = startSiteTour;
+  $("#siteTourClose").onclick = closeSiteTour;
+  $("#siteTourNext").onclick = closeSiteTour;
+  window.addEventListener("keydown", (e) => {
+    const tour = $("#siteTour");
+    if (tour.hidden) return;
+    if (e.key === "Escape") {
+      closeSiteTour();
+    } else if (e.key === "Tab") {
+      const buttons = [...tour.querySelectorAll("button:not(:disabled)")];
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (!tour.contains(document.activeElement)) {
+        e.preventDefault();
+        $("#siteTourNext").focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  window.addEventListener("resize", positionSiteTourCard);
+
   /* Year Archives Tab Delegation */
   const yearTabs = $("#yearTabs");
   if (yearTabs) {
@@ -204,11 +286,21 @@ function init() {
     themeBtn.onclick = toggleTheme;
   }
 
-  /* Export Tabs */
-  const styleSelect = $("#svgStyle");
-  const palSelect = $("#svgPal");
-  if (styleSelect) styleSelect.onchange = refreshSvg;
-  if (palSelect) palSelect.onchange = refreshSvg;
+  /* README SVG Studio Controls & Tabs */
+  [
+    "#svgStyle",
+    "#svgPal",
+    "#svgBg",
+    "#svgSpeed",
+    "#svgHeader",
+    "#svgRadius",
+    "#svgTraffic",
+    "#svgStars",
+    "#svgShimmer",
+  ].forEach((id) => {
+    const el = $(id);
+    if (el) el.onchange = refreshSvg;
+  });
 
   document.querySelectorAll(".export-tabs .tab-btn").forEach((btn) => {
     btn.onclick = () => {
@@ -232,6 +324,11 @@ function init() {
         showToast("Selected: press Ctrl+C");
       }
     };
+  }
+
+  const cpRawBtn = $("#cpRawSvgBtn");
+  if (cpRawBtn) {
+    cpRawBtn.onclick = copyRawSvg;
   }
 
   const dlSvgBtn = $("#downloadSvgBtn");
@@ -296,7 +393,10 @@ function init() {
 init();
 
 // Restore saved theme or default to dark
-const savedTheme = localStorage.getItem("gitskyline-theme") || localStorage.getItem("atlas-theme") || "dark";
+let savedTheme = "dark";
+try {
+  savedTheme = localStorage.getItem("gitskyline-theme") || localStorage.getItem("atlas-theme") || "dark";
+} catch (_) {}
 night = (savedTheme === "dark");
 applyThemeUI(savedTheme);
 
@@ -307,7 +407,18 @@ requestAnimationFrame((t) => {
   frame(t);
 });
 
-// Auto-load GitHub profile from URL query param or default to octocat
+// Load a profile only when the URL names one; otherwise prompt for input.
 const urlUser = new URLSearchParams(window.location.search).get("user");
-const bootUser = urlUser ? urlUser.trim() : "octocat";
-doFetchUser(bootUser);
+if (urlUser && urlUser.trim()) doFetchUser(urlUser);
+else $("#uname").focus();
+
+let hasSeenTour = false;
+try {
+  hasSeenTour = localStorage.getItem("gitskyline-tour-seen") === "1";
+} catch (_) {}
+if (!hasSeenTour) {
+  try {
+    localStorage.setItem("gitskyline-tour-seen", "1");
+  } catch (_) {}
+  setTimeout(startSiteTour, 700);
+}

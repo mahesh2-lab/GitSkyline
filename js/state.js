@@ -5,6 +5,8 @@
 // Matrix Data: 371 cells (53 weeks × 7 days)
 let g = new Array(N).fill(0);
 let real = new Array(N).fill(null);
+window.g = g;
+window.real = real;
 let mode = "city";
 let brush = 3;
 let reveal = W + 2;
@@ -12,7 +14,7 @@ let orbit = true;
 let dirty = true;
 
 // Active Profile & Year State
-let currentUser = "octocat";
+let currentUser = "";
 let currentYear = "2026";
 window.currentUser = currentUser;
 window.currentYear = currentYear;
@@ -46,99 +48,6 @@ function rng(a) {
 function cnt(i) {
   return real[i] != null ? real[i] : CNT[g[i]];
 }
-
-// Procedural Noise Generator
-function noise() {
-  const r = rng(7);
-  g = g.map((_, i) => {
-    const w = Math.floor(i / D),
-      d = i % D;
-    const v =
-      Math.sin(w * 0.21) +
-      Math.sin(w * 0.07 + 2) +
-      r() * 1.1 -
-      (d == 0 || d == 6 ? 0.6 : 0);
-    return v > 1.6 ? 4 : v > 1.2 ? 3 : v > 0.8 ? 2 : v > 0.35 ? 1 : 0;
-  });
-}
-
-// Pattern stamper helper
-function stamp(rows, gap, lv) {
-  g.fill(0);
-  const w0 = rows[0].length;
-  for (let x = 1; x + w0 <= W; x += w0 + gap)
-    rows.forEach((row, y) =>
-      [...row].forEach((c, k) => {
-        if (c == "X")
-          g[(x + k) * D + y] = typeof lv == "function" ? lv() : lv;
-      }),
-    );
-}
-
-// Generative Presets
-const PRE = {
-  Metropolis: () => {
-    g.fill(0);
-    for (let w = 0; w < W; w++) {
-      const distFromCenter = Math.abs(w - W / 2) / (W / 2);
-      for (let d = 0; d < D; d++) {
-        const r = Math.random();
-        if (distFromCenter < 0.2) {
-          g[w * D + d] = r > 0.25 ? 4 : 3;
-        } else if (distFromCenter < 0.45) {
-          g[w * D + d] = r > 0.3 ? 3 : 2;
-        } else if (distFromCenter < 0.75) {
-          g[w * D + d] = r > 0.4 ? 2 : 1;
-        } else {
-          g[w * D + d] = r > 0.6 ? 1 : 0;
-        }
-      }
-    }
-  },
-  Skyline: () => {
-    const r = rng(11);
-    g.fill(0);
-    let h = 3;
-    for (let w = 0; w < W; w++) {
-      h = Math.max(1, Math.min(7, Math.round(h + (r() - 0.5) * 3.2)));
-      for (let k = 0; k < h; k++)
-        g[w * D + (D - 1 - k)] = Math.min(4, 1 + Math.floor((k * 4) / h));
-    }
-  },
-  Waves: () => {
-    g.fill(0);
-    for (let w = 0; w < W; w++) {
-      const y = Math.round(3 + 2.6 * Math.sin(w * 0.33));
-      g[w * D + y] = 4;
-      [y - 1, y + 1].forEach((k) => {
-        if (k >= 0 && k < D) g[w * D + k] = 2;
-      });
-    }
-  },
-  Invaders: () =>
-    stamp(
-      [
-        "..X...X..",
-        "...X.X...",
-        "..XXXXX..",
-        ".XX.X.XX.",
-        "XXXXXXXXX",
-        "X.XXXXX.X",
-        "X.X...X.X",
-      ],
-      2,
-      3,
-    ),
-  Hearts: () => {
-    const r = rng(3);
-    stamp(
-      [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."],
-      3,
-      () => (r() > 0.3 ? 4 : 3),
-    );
-  },
-  Organic: noise,
-};
 
 let activeFilter = "all";
 let heightScale = 1.0;
@@ -401,6 +310,51 @@ function changed() {
   stats();
 }
 
+// Procedural Demo Contributions Synthesizer for Demo Profiles
+function generateDemoContributions() {
+  const contributions = [];
+  const r = rng(777);
+  const total = {};
+  const years = [2026, 2025, 2024, 2023];
+
+  for (const yr of years) {
+    const jan1 = new Date(yr, 0, 1);
+    const startD = new Date(jan1);
+    startD.setDate(jan1.getDate() - jan1.getDay());
+    let yrCount = 0;
+
+    for (let i = 0; i < N; i++) {
+      const d = new Date(startD);
+      d.setDate(startD.getDate() + Math.floor(i / D) * 7 + (i % D));
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const dateStr = `${yyyy}-${mm}-${dd}`;
+
+      if (yyyy === yr) {
+        const w = Math.floor(i / D);
+        const day = i % D;
+        const distCenter = Math.abs(w - 26) / 26;
+        const isWeekend = day === 0 || day === 6;
+        const activeProb = (isWeekend ? 0.38 : 0.76) * (1.1 - distCenter * 0.35);
+
+        let count = 0;
+        let level = 0;
+        if (r() < activeProb) {
+          const mult = distCenter < 0.2 ? 4.2 : (distCenter < 0.45 ? 2.5 : 1.2);
+          count = Math.max(1, Math.round((1 + r() * 5.5) * mult));
+          level = count >= 16 ? 4 : count >= 10 ? 3 : count >= 4 ? 2 : 1;
+          yrCount += count;
+        }
+        contributions.push({ date: dateStr, count, level });
+      }
+    }
+    total[String(yr)] = yrCount;
+  }
+  return { contributions, total };
+}
+window.generateDemoContributions = generateDemoContributions;
+
 // Switch Active Contribution Year (2026, 2025, 2024... or 'last')
 function setYear(year) {
   currentYear = String(year);
@@ -463,6 +417,8 @@ function setYear(year) {
 
   g = ng;
   real = nr;
+  window.g = g;
+  window.real = real;
   changed();
   reveal = 0;
   if (window.renderMonthLabels) renderMonthLabels();

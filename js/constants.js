@@ -5,10 +5,6 @@
    ========================================================================== */
 
 const $ = (s) => document.querySelector(s);
-const $$ = (s) => document.querySelectorAll(s);
-
-// Safe Audio SFX dummy stub (audio SFX completely removed)
-window.playSfx = () => {};
 
 // Grid Dimensions (53 weeks × 7 days = 371 days)
 const W = 53;
@@ -35,20 +31,19 @@ function getActivePalette(m) {
   return dict[m] || dict.city;
 }
 
-// Default export compatibility
-const PAL = new Proxy(PAL_DARK, {
-  get(target, prop) {
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    const dict = isLight ? PAL_LIGHT : PAL_DARK;
-    return dict[prop] || dict.city;
-  }
-});
-
-// SVG Color Palettes (Theme Aware)
+// SVG Color Palettes (Theme Aware & Developer Colorways)
 const SP = {
-  city: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
   gh: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
+  city: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
+  cyber: ["#0d1117", "#38184c", "#7b1fa2", "#00e5ff", "#f50057"],
+  sunset: ["#161b22", "#632712", "#bd4b16", "#e87a2a", "#f9c74f"],
+  synth: ["#121020", "#3a1c71", "#78248c", "#d74177", "#ffe57f"],
+  ocean: ["#0d1520", "#0a3069", "#1168ad", "#38a3f8", "#7ee787"],
+  slate: ["#161b22", "#2d333b", "#535b66", "#8b949e", "#e6edf3"],
+  halloween: ["#161b22", "#633c01", "#9e5f03", "#d67c04", "#faaa2a"],
+  sakura: ["#1a0f16", "#591c36", "#99295a", "#e0528b", "#f7a8c8"],
 };
+window.SP = SP;
 
 // Building Level Names
 const NM = [
@@ -82,15 +77,6 @@ const CARC = [
   "#111418", // Obsidian black
   "#d29922", // Warm amber
 ];
-
-// GitHub API quartile levels
-const LVN = {
-  NONE: 0,
-  FIRST_QUARTILE: 1,
-  SECOND_QUARTILE: 2,
-  THIRD_QUARTILE: 3,
-  FOURTH_QUARTILE: 4,
-};
 
 // Safe HTML Escaping Helper
 function escapeHtml(str) {

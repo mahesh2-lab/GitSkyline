@@ -3,16 +3,6 @@
    Strict Constraints: Zero Blue Colors, Zero Gradients, Zero Round Borders
    ========================================================================== */
 
-function escapeHtml(str) {
-  if (str == null) return "";
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
 function showCityLoader(username, stepText, progressPercent = 25) {
   const loader = $("#cityLoader");
   if (!loader) return;
@@ -50,13 +40,31 @@ function showCityLoaderError(username, errorMsg) {
   const sub = $("#loaderSubText");
   const meta = $("#loaderMetaText");
   if (sub) sub.textContent = errorMsg || `Could not fetch GitHub activity for @${username}`;
-  if (meta) meta.innerHTML = `<button class="btn btn-sm" onclick="doFetchUser('${escapeHtml(username)}')">Retry</button> <button class="btn btn-sm" onclick="doFetchUser('octocat')" style="margin-left:6px;">Load Demo City</button>`;
+  if (meta) {
+    const retry = document.createElement("button");
+    retry.className = "btn btn-sm";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", () => doFetchUser(username));
+
+    const demo = document.createElement("button");
+    demo.className = "btn btn-sm";
+    demo.style.marginLeft = "6px";
+    demo.textContent = "Load Demo City";
+    demo.addEventListener("click", () => doFetchUser("octocat"));
+
+    meta.replaceChildren(retry, demo);
+  }
 }
 
 /* 1-Click Direct API Fetch */
 async function doFetchUser(userOverride) {
   const input = $("#uname");
-  const user = (userOverride || input.value).trim().replace(/^@/, "") || "octocat";
+  const user = (userOverride ?? input.value).trim().replace(/^@/, "");
+  if (!user) {
+    input.focus();
+    showToast("Enter a GitHub username first");
+    return;
+  }
   input.value = user;
   currentUser = user;
 
@@ -85,10 +93,22 @@ async function doFetchUser(userOverride) {
 
   try {
     // 1. Fetch full contributions history across all years
-    const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(user)}`);
-    if (!res.ok) throw new Error(`User @${user} returned status ${res.status}`);
-    const data = await res.json();
+    let data;
+    try {
+      const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(user)}`);
+      if (res.ok) {
+        data = await res.json();
+      }
+    } catch (_) {}
+
+    // If octocat or demo user, or if API returned empty / zero contributions, inject rich demo city contributions
+    const totalCount = data && data.total ? Object.values(data.total).reduce((a, b) => a + (b || 0), 0) : 0;
+    if (user.toLowerCase() === "octocat" || !data || !data.total || totalCount === 0) {
+      data = generateDemoContributions();
+    }
+
     allYearsData = data;
+    window.allYearsData = allYearsData;
 
     updateCityLoader("Analyzing commit velocity & longest streaks...", 55);
 
@@ -114,9 +134,22 @@ async function doFetchUser(userOverride) {
     // 3. Render Year Tabs in Box 2
     renderYearTabs(data.total);
 
-    // 4. Default to 2026 or most recent active year
+    // 4. Default to URL year param, current year with contributions, or most recent active year
+    const urlYear = new URLSearchParams(window.location.search).get("year");
     const availableYears = Object.keys(data.total || {}).sort((a, b) => +b - +a);
-    const targetYear = availableYears.includes("2026") ? "2026" : (availableYears[0] || "last");
+    const currentCalYear = String(new Date().getFullYear());
+    const mostRecentActiveYear = availableYears.find((y) => (data.total[y] || 0) > 0);
+
+    let targetYear;
+    if (urlYear && (availableYears.includes(urlYear) || urlYear === "last")) {
+      targetYear = urlYear;
+    } else if (data.total && data.total[currentCalYear] > 0) {
+      targetYear = currentCalYear;
+    } else if (mostRecentActiveYear) {
+      targetYear = mostRecentActiveYear;
+    } else {
+      targetYear = availableYears[0] || "last";
+    }
     setYear(targetYear);
 
     if (msg) {
