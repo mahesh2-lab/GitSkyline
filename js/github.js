@@ -68,6 +68,10 @@ async function doFetchUser(userOverride) {
   $(".getting-started")?.remove();
   input.value = user;
   currentUser = user;
+  window.currentUser = user;
+  if (window.updateModelBranding) {
+    window.updateModelBranding(user, currentYear || window.currentYear || "2026");
+  }
 
   // Update browser URL query param
   if (window.history && window.history.replaceState) {

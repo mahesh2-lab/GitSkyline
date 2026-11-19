@@ -159,6 +159,21 @@ function init() {
   });
   window.addEventListener("resize", positionSiteTourCard);
 
+  /* Real-Time Live 3D Model Plaque Username Preview */
+  const unameInput = $("#uname");
+  if (unameInput) {
+    unameInput.addEventListener("input", (e) => {
+      const val = e.target.value.trim().replace(/^@/, "");
+      if (val) {
+        window.currentUser = val;
+        currentUser = val;
+        if (window.updateModelBranding) {
+          window.updateModelBranding(val, window.currentYear || "2026");
+        }
+      }
+    });
+  }
+
   /* Year Archives Tab Delegation */
   const yearTabs = $("#yearTabs");
   if (yearTabs) {
@@ -171,18 +186,95 @@ function init() {
     };
   }
 
-  /* Quick Actions: 3D STL Export, Social Card & Share Link */
+  /* Quick Actions: 3D Model Download, Social Card & Share Link */
+  function openDownloadModal() {
+    const modal = $("#downloadModal");
+    if (!modal) return;
+    const user = currentUser || window.currentUser || "octocat";
+    const yr = currentYear || window.currentYear || "2026";
+    const subtitle = $("#downloadModalSubtitle");
+    if (subtitle) {
+      subtitle.textContent = `@${user} • ${yr} Skyline Archive`;
+    }
+    modal.showModal();
+  }
+  window.openDownloadModal = openDownloadModal;
+
+  const hudDlBtn = $("#downloadModelHudBtn");
+  if (hudDlBtn) {
+    hudDlBtn.onclick = () => openDownloadModal();
+  }
+
   const btnStl = $("#exportStlBtn");
   if (btnStl) {
-    btnStl.onclick = () => {
-      exportSTL(currentUser || "octocat", currentYear || "2026");
+    btnStl.onclick = () => openDownloadModal();
+  }
+
+  const closeDlModal = $("#closeDownloadModal");
+  if (closeDlModal) {
+    closeDlModal.onclick = () => {
+      const modal = $("#downloadModal");
+      if (modal) modal.close();
+    };
+  }
+
+  const dlModal = $("#downloadModal");
+  if (dlModal) {
+    dlModal.addEventListener("click", (e) => {
+      const rect = dlModal.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        dlModal.close();
+      }
+    });
+  }
+
+  const dlGlbBtn = $("#dlGlbBtn");
+  if (dlGlbBtn) {
+    dlGlbBtn.onclick = () => {
+      if (window.exportGLB) {
+        exportGLB(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      }
+      $("#downloadModal")?.close();
+    };
+  }
+
+  const dlStlBtn = $("#dlStlBtn");
+  if (dlStlBtn) {
+    dlStlBtn.onclick = () => {
+      exportSTL(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      $("#downloadModal")?.close();
+    };
+  }
+
+  const dlObjBtn = $("#dlObjBtn");
+  if (dlObjBtn) {
+    dlObjBtn.onclick = () => {
+      if (window.exportOBJ) {
+        exportOBJ(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      }
+      $("#downloadModal")?.close();
+    };
+  }
+
+  const dlPngBtn = $("#dlPngBtn");
+  if (dlPngBtn) {
+    dlPngBtn.onclick = () => {
+      if (window.takeSnapshot) {
+        takeSnapshot(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      }
+      $("#downloadModal")?.close();
     };
   }
 
   const btnCard = $("#exportCardBtn");
   if (btnCard) {
     btnCard.onclick = () => {
-      exportSocialCard(currentUser || "octocat", currentYear || "2026");
+      exportSocialCard(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
     };
   }
 
@@ -225,6 +317,15 @@ function init() {
   document.querySelectorAll(".height-btn").forEach((btn) => {
     btn.onclick = () => {
       if (btn.dataset.scale) setHeightScale(btn.dataset.scale);
+    };
+  });
+
+  /* 3D Graphics Quality & Performance Buttons */
+  document.querySelectorAll(".quality-btn").forEach((btn) => {
+    btn.onclick = () => {
+      if (btn.dataset.quality && window.setQuality) {
+        setQuality(btn.dataset.quality);
+      }
     };
   });
 
@@ -370,7 +471,9 @@ function init() {
     } else if (e.key === "f" || e.key === "F") {
       toggleFullscreen();
     } else if (e.key === "e" || e.key === "E") {
-      exportSTL(currentUser || "octocat", currentYear || "2026");
+      openDownloadModal();
+    } else if (e.key === "q" || e.key === "Q") {
+      if (window.cycleQuality) cycleQuality();
     } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       // Cycle through available year tabs
       const tabs = Array.from(document.querySelectorAll(".year-tab-btn"));

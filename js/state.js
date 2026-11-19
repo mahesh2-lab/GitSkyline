@@ -14,7 +14,7 @@ let orbit = true;
 let dirty = true;
 
 // Active Profile & Year State
-let currentUser = "";
+let currentUser = "octocat";
 let currentYear = "2026";
 window.currentUser = currentUser;
 window.currentYear = currentYear;
@@ -451,5 +451,10 @@ function setYear(year) {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", active);
   });
+
+  // Synchronize 3D Model Branding Plaque with selected year and commits
+  if (window.updateModelBranding) {
+    window.updateModelBranding(currentUser || window.currentUser || "octocat", year, yearTotal);
+  }
 }
 window.setYear = setYear;

@@ -421,13 +421,42 @@
                   <button class="height-btn" data-scale="1.5" title="Elevated 1.5x scale">1.5x</button>
                   <button class="height-btn" data-scale="2.0" title="Megacity 2x scale">2x</button>
                 </div>
+
+                <!-- 3D Graphics Quality Selector -->
+                <div class="quality-toggle-group" id="qualityToggleGroup" title="Graphics Quality Mode (Q to cycle)">
+                  <button class="quality-btn active" data-quality="auto" title="Auto-detect hardware & stabilize framerate">Auto</button>
+                  <button class="quality-btn" data-quality="low" title="Low Quality (60 FPS mode for integrated GPUs)">Low</button>
+                  <button class="quality-btn" data-quality="med" title="Balanced Mode">Med</button>
+                  <button class="quality-btn" data-quality="high" title="Cinematic High Fidelity Mode">High</button>
+                </div>
               </div>
 
               <div style="display: flex; gap: 6px">
                 <button
+                  class="hud-btn hud-btn-primary"
+                  id="downloadModelHudBtn"
+                  title="Download 3D Model (.STL / .OBJ) [E]"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Download 3D Model</span>
+                </button>
+                <button
                   class="hud-btn"
                   id="snapshotBtn"
-                  title="Download 3D Viewport Snapshot PNG"
+                  title="Download 3D Viewport Snapshot PNG [S]"
                 >
                   <svg
                     width="12"
@@ -1332,8 +1361,18 @@
             align-items: center;
           "
         >
-          <span>Export 3D STL Model</span>
+          <span>Download 3D Model (STL / OBJ)</span>
           <span class="kbd">E</span>
+        </div>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          "
+        >
+          <span>Cycle Graphics Quality (Auto/Low/Med/High)</span>
+          <span class="kbd">Q</span>
         </div>
         <div
           style="
@@ -1371,6 +1410,104 @@
       </div>
     </dialog>
 
+    <!-- 3D Model Download Dialog -->
+    <dialog class="gh-modal" id="downloadModal" aria-labelledby="downloadModalTitle" style="max-width: 520px">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid var(--color-border-default);
+          padding-bottom: 12px;
+          margin-bottom: 16px;
+        "
+      >
+        <div>
+          <h2 id="downloadModalTitle" style="margin: 0; font-size: 16px; font-weight: 600">
+            Download 3D Model
+          </h2>
+          <div style="font-size: 12px; color: var(--color-fg-muted); margin-top: 2px" id="downloadModalSubtitle">
+            GitSkyline 3D Procedural Model
+          </div>
+        </div>
+        <button class="btn btn-sm" id="closeDownloadModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <!-- GLB Format Card (Full Textures & Materials) -->
+        <div class="download-format-card download-format-card-highlight">
+          <div class="download-format-info">
+            <div class="download-format-title">
+              <strong>GLB 3D Model</strong>
+              <span class="telemetry-tag tag-primary" style="margin-left: 6px; background: rgba(35, 134, 54, 0.2); color: var(--color-success-fg); border: 1px solid var(--color-success-fg);">RECOMMENDED</span>
+              <span class="telemetry-tag" style="margin-left: 4px">.glb</span>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="dlGlbBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download .GLB</span>
+          </button>
+        </div>
+
+        <!-- OBJ Format Card -->
+        <div class="download-format-card">
+          <div class="download-format-info">
+            <div class="download-format-title">
+              <strong>Wavefront 3D Object</strong>
+              <span class="telemetry-tag" style="margin-left: 6px">.obj</span>
+            </div>
+          </div>
+          <button class="btn btn-sm" id="dlObjBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download .OBJ</span>
+          </button>
+        </div>
+
+        <!-- STL Format Card -->
+        <div class="download-format-card">
+          <div class="download-format-info">
+            <div class="download-format-title">
+              <strong>STL 3D Print Mesh</strong>
+              <span class="telemetry-tag" style="margin-left: 6px">.stl</span>
+            </div>
+          </div>
+          <button class="btn btn-sm" id="dlStlBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download .STL</span>
+          </button>
+        </div>
+
+        <!-- Snapshot PNG Format Card -->
+        <div class="download-format-card">
+          <div class="download-format-info">
+            <div class="download-format-title">
+              <strong>Viewport Snapshot</strong>
+              <span class="telemetry-tag" style="margin-left: 6px">.png</span>
+            </div>
+          </div>
+          <button class="btn btn-sm" id="dlPngBtn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Download .PNG</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Floating Toast Notification -->
     <div id="toast"></div>
 
@@ -1389,8 +1526,11 @@
       </section>
     </div>
 
-    <!-- Three.js Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <!-- Three.js Library & 3D Exporters -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="this.onerror=null;this.src='js/three.min.js';" defer></script>
+    <script src="js/GLTFExporter.js" defer></script>
+    <script src="js/OBJExporter.js" defer></script>
+    <script src="js/STLExporter.js" defer></script>
 
     <!-- Application Modules -->
     <script src="js/constants.js" defer></script>

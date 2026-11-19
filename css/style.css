@@ -68,6 +68,7 @@
   --color-year-count-fg: #0d1117;
 
   --viewport-bg: #010409;
+  --viewport-grid-subtle: rgba(255, 255, 255, 0.04);
   --hud-btn-bg: #161b22;
   --hud-btn-border: #30363d;
   --hud-btn-fg: #f0f6fc;
@@ -160,6 +161,7 @@
   --color-year-count-fg: #ffffff;
 
   --viewport-bg: #f6f8fa;
+  --viewport-grid-subtle: rgba(0, 0, 0, 0.05);
   --hud-btn-bg: #ffffff;
   --hud-btn-border: #d0d7de;
   --hud-btn-fg: #1f2328;
@@ -584,6 +586,11 @@ body {
 .box-viewport .viewport-frame {
   position: relative;
   background-color: var(--viewport-bg);
+  background-image:
+    linear-gradient(var(--viewport-grid-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--viewport-grid-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: -1px -1px;
   flex: 1;
   min-height: 480px;
   height: 100%;
@@ -774,6 +781,11 @@ body {
 .viewport-frame {
   position: relative;
   background-color: var(--viewport-bg);
+  background-image:
+    linear-gradient(var(--viewport-grid-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--viewport-grid-subtle) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: -1px -1px;
   flex: 1;
   min-height: 480px;
   height: 100%;
@@ -1045,6 +1057,16 @@ body {
   border-color: var(--color-primer-green);
   color: #ffffff;
 }
+.hud-btn-primary {
+  background-color: var(--color-primer-green);
+  border-color: var(--color-primer-green);
+  color: #ffffff;
+  font-weight: 600;
+}
+.hud-btn-primary:hover {
+  background-color: #2ea043;
+  color: #ffffff;
+}
 
 /* Top-Right Architectural Zoning Filter Bar */
 .hud-top-right {
@@ -1114,6 +1136,45 @@ body {
   color: var(--color-fg-default);
 }
 .height-btn.active {
+  background-color: var(--color-primer-green);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 3D Graphics Quality / Performance Mode Selector */
+.quality-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background-color: var(--hud-btn-bg);
+  border: 1px solid var(--hud-btn-border);
+  padding: 1px 3px;
+  border-radius: var(--radius-sm);
+}
+.quality-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--color-fg-muted);
+  padding: 0 4px;
+  user-select: none;
+}
+.quality-btn {
+  background: transparent;
+  border: none;
+  color: var(--hud-btn-fg);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 6px;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.1s, color 0.1s;
+  border-radius: var(--radius-xs);
+}
+.quality-btn:hover {
+  background-color: var(--hud-btn-hover-bg);
+  color: var(--color-fg-default);
+}
+.quality-btn.active {
   background-color: var(--color-primer-green);
   color: #ffffff;
   font-weight: 600;
@@ -2217,6 +2278,41 @@ dialog.gh-modal {
 }
 dialog.gh-modal::backdrop {
   background: var(--modal-backdrop);
+}
+
+/* Download 3D Model Modal Cards */
+.download-format-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+  background-color: var(--color-canvas-subtle);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.download-format-card:hover {
+  border-color: var(--color-primer-green);
+}
+.download-format-card-highlight {
+  border-color: rgba(63, 185, 80, 0.45);
+  background-color: rgba(63, 185, 80, 0.06);
+}
+.download-format-info {
+  flex: 1;
+}
+.download-format-title {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--color-fg-default);
+}
+.download-format-desc {
+  margin: 3px 0 0 0;
+  font-size: 11.5px;
+  color: var(--color-fg-muted);
+  line-height: 1.4;
 }
 .kbd {
   font-family: var(--font-mono);

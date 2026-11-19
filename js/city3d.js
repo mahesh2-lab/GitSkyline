@@ -1,18 +1,74 @@
 /* ==========================================================================
    GitSkyline — Highly Realistic 3D Procedural Voxel City Engine
    High-Fidelity PBR Materials, Realistic Textures, Traffic & Atmosphere
+   With Intelligent Low-End Hardware Detection & Adaptive LOD Pipeline
    ========================================================================== */
 
 const cv = $("#gl");
+
+/* Hardware Tier Detection & Adaptive Quality State */
+function detectHardwareTier() {
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = navigator.deviceMemory || 4;
+  let isIntegratedOrMobile = false;
+
+  try {
+    const gl = cv.getContext("webgl") || cv.getContext("experimental-webgl");
+    if (gl) {
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      if (dbg) {
+        const rend = (gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "").toLowerCase();
+        if (
+          rend.includes("intel") ||
+          rend.includes("hd graphics") ||
+          rend.includes("uhd graphics") ||
+          rend.includes("iris") ||
+          rend.includes("mali") ||
+          rend.includes("adreno") ||
+          rend.includes("powervr") ||
+          rend.includes("apple gpu") ||
+          rend.includes("swiftshader") ||
+          rend.includes("llvmpipe") ||
+          rend.includes("basic render") ||
+          rend.includes("microsoft") ||
+          rend.includes("software")
+        ) {
+          isIntegratedOrMobile = true;
+        }
+      }
+    }
+  } catch (_) {}
+
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+  if (isMobile || cores <= 4 || memory <= 4 || isIntegratedOrMobile) {
+    return "low";
+  }
+  return "high";
+}
+
+let qualitySetting = "auto";
+try {
+  qualitySetting = localStorage.getItem("gitskyline-quality") || "auto";
+} catch (_) {}
+let currentQuality = qualitySetting === "auto" ? detectHardwareTier() : qualitySetting;
+
 const renderer = new THREE.WebGLRenderer({
   canvas: cv,
-  antialias: true,
-  preserveDrawingBuffer: true,
-  powerPreference: "high-performance",
+  antialias: currentQuality !== "low",
+  preserveDrawingBuffer: false, // Performance win: eliminates tile buffer copies on integrated/mobile GPUs
+  powerPreference: "default",   // Prevents thermal throttling & battery drain
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+
+function getTargetPixelRatio(q) {
+  if (q === "low") return 1.0;
+  if (q === "med") return Math.min(window.devicePixelRatio || 1, 1.0);
+  return Math.min(window.devicePixelRatio || 1, 1.5);
+}
+
+renderer.setPixelRatio(getTargetPixelRatio(currentQuality));
+renderer.shadowMap.enabled = (currentQuality !== "low");
+renderer.shadowMap.type = currentQuality === "high" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 
 // Photorealistic Tone Mapping & Color Encoding
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -22,30 +78,35 @@ renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(44, 1, 0.1, 800);
 const skyCanvas = document.createElement("canvas");
-skyCanvas.width = skyCanvas.height = 512;
+skyCanvas.width = skyCanvas.height = 1024;
 const skyContext = skyCanvas.getContext("2d");
 const skyTexture = new THREE.CanvasTexture(skyCanvas);
 skyTexture.encoding = THREE.sRGBEncoding;
 
-// Lighting Rig
-const hemi = new THREE.HemisphereLight(0xf0f6fc, 0x161b22, 0.7);
-const sun = new THREE.DirectionalLight(0xfff6e5, 1.35);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+// Balanced 3-Point Architectural Studio Lighting Rig
+const hemi = new THREE.HemisphereLight(0xf0f6fc, 0x0d1117, 0.75);
+const sun = new THREE.DirectionalLight(0xf4f7fa, 1.0);
+sun.castShadow = (currentQuality !== "low");
+const shadowRes = currentQuality === "high" ? 1024 : 512;
+sun.shadow.mapSize.set(shadowRes, shadowRes);
 sun.shadow.camera.left = -55;
 sun.shadow.camera.right = 55;
 sun.shadow.camera.top = 28;
 sun.shadow.camera.bottom = -28;
 sun.shadow.camera.near = 1;
 sun.shadow.camera.far = 180;
-sun.shadow.bias = -0.0003;
-sun.shadow.radius = 2.2; // Soft realistic shadow contact penumbra
+sun.shadow.bias = -0.0002;
+sun.shadow.radius = currentQuality === "high" ? 2.0 : 1.0;
 
-// Secondary Ambient Fill Light (prevents pitch black shadow sides)
-const fillLight = new THREE.DirectionalLight(0x21262d, 0.4);
-fillLight.position.set(30, 25, -40);
+// Secondary Studio Fill Light (neutral illumination for readable building facets)
+const fillLight = new THREE.DirectionalLight(0x38434f, 0.5);
+fillLight.position.set(-30, 26, -24);
 
-scene.add(hemi, sun, fillLight);
+// Architectural Contour Rim Light (crisp silhouette separation against grid)
+const rimLight = new THREE.DirectionalLight(0x388bfd, 0.35);
+rimLight.position.set(0, 36, -42);
+
+scene.add(hemi, sun, fillLight, rimLight);
 
 let az = 0.65,
   el = 0.52,
@@ -284,35 +345,59 @@ function tex(st) {
 
   [colorT, emissiveT, bumpT].forEach((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = currentQuality === "high" ? 4 : 1;
   });
 
   return (texC[st] = { c: colorT, e: emissiveT, b: bumpT });
 }
 
-function facade(st, tint, fl, bays) {
-  const k = st + tint + fl + bays;
-  if (mt[k]) return mt[k];
-  const T = tex(st),
-    gl = st === "glass",
-    m = new THREE.MeshStandardMaterial({
-      color: tint,
-      roughness: gl ? 0.15 : 0.65,
-      metalness: gl ? 0.75 : 0.15,
-      emissive: 0xffffff,
-      emissiveIntensity: night ? 1.2 : 0.04,
-      bumpScale: gl ? 0.04 : 0.06,
-    });
-  m.map = T.c.clone();
-  m.emissiveMap = T.e.clone();
-  m.bumpMap = T.b.clone();
+const texRepeatCache = {};
 
-  const rx = bays / TS[st][0];
-  const ry = fl / TS[st][1];
-  [m.map, m.emissiveMap, m.bumpMap].forEach((t) => {
-    t.needsUpdate = true;
-    t.repeat.set(rx, ry);
+function getRepeatTexture(baseTex, rx, ry) {
+  const qx = Math.round(rx * 10) / 10;
+  const qy = Math.round(ry * 10) / 10;
+  const key = `${baseTex.id || "t"}_${qx}_${qy}`;
+  if (texRepeatCache[key]) return texRepeatCache[key];
+
+  const t = baseTex.clone();
+  t.repeat.set(qx, qy);
+  t.needsUpdate = true;
+  return (texRepeatCache[key] = t);
+}
+
+function facade(st, tint, fl, bays) {
+  const isLow = currentQuality === "low";
+  const isMed = currentQuality === "med";
+
+  // Quantize floors and bays for low and med quality to maximize material sharing!
+  const qFl = isLow ? Math.round(fl / 3) * 3 : isMed ? Math.round(fl / 2) * 2 : fl;
+  const qBays = isLow ? 4 : isMed ? Math.round(bays / 2) * 2 : bays;
+
+  const k = `${st}_${tint}_${qFl}_${qBays}_${currentQuality}`;
+  if (mt[k]) return mt[k];
+
+  const T = tex(st);
+  const gl = st === "glass";
+
+  const rx = qBays / TS[st][0];
+  const ry = qFl / TS[st][1];
+
+  const colorMap = getRepeatTexture(T.c, rx, ry);
+  const emissiveMap = getRepeatTexture(T.e, rx, ry);
+  const bumpMap = (isLow || isMed) ? null : getRepeatTexture(T.b, rx, ry);
+
+  const m = new THREE.MeshStandardMaterial({
+    color: tint,
+    roughness: gl ? 0.15 : 0.65,
+    metalness: gl ? 0.75 : 0.15,
+    map: colorMap,
+    emissive: 0xffffff,
+    emissiveMap: emissiveMap,
+    emissiveIntensity: night ? 1.2 : 0.04,
+    bumpMap: bumpMap,
+    bumpScale: gl ? 0.04 : 0.06,
   });
+
   winMats.push(m);
   return (mt[k] = m);
 }
@@ -320,13 +405,13 @@ function facade(st, tint, fl, bays) {
 // Concrete Rooftop Material with fine gravel texture
 const roofM = M("#5a6068", { roughness: 0.9, metalness: 0.1 });
 
-// Mesh Builders with Performance-Optimized Shadow Defaults
+// Mesh Builders with Performance-Optimized Shadow & Draw-Call Defaults
 function bx(p, w, h, d, x, y, z, m, sh = false) {
   const o = new THREE.Mesh(BOX, m);
   o.scale.set(w, h, d);
   o.position.set(x, y + h / 2, z);
-  o.castShadow = sh;
-  o.receiveShadow = sh;
+  o.castShadow = (currentQuality !== "low") && sh;
+  o.receiveShadow = (currentQuality !== "low") && sh;
   p.add(o);
   return o;
 }
@@ -335,38 +420,54 @@ function cyl(p, rd, h, x, y, z, m, sh = false) {
   const o = new THREE.Mesh(CYL, m);
   o.scale.set(rd, h, rd);
   o.position.set(x, y + h / 2, z);
-  o.castShadow = sh;
-  o.receiveShadow = sh;
+  o.castShadow = (currentQuality !== "low") && sh;
+  o.receiveShadow = (currentQuality !== "low") && sh;
   p.add(o);
   return o;
 }
 
 function bld(p, w, d, fl, x, y, z, st, tint) {
+  const isLow = currentQuality === "low";
   const m = facade(
-      st,
-      tint,
-      fl,
-      Math.max(2, Math.round(w * (st === "res" ? 5 : 8))),
-    ),
-    o = new THREE.Mesh(BOX, [m, m, roofM, roofM, m, m]),
-    h = fl * FH;
+    st,
+    tint,
+    fl,
+    Math.max(2, Math.round(w * (st === "res" ? 5 : 8))),
+  );
+  // On Low quality, single material avoids multi-material face group splitting (3x draw call reduction!)
+  const o = new THREE.Mesh(BOX, isLow ? m : [m, m, roofM, roofM, m, m]);
+  const h = fl * FH;
   o.scale.set(w, h, d);
   o.position.set(x, y + h / 2, z);
-  o.castShadow = o.receiveShadow = true;
+  o.castShadow = !isLow;
+  o.receiveShadow = !isLow;
   p.add(o);
 
-  // Parapet Wall / Cornice Trim on rooftop
-  const trimH = 0.04;
-  const trimM = M("#71767e", { roughness: 0.6 });
-  bx(p, w + 0.02, trimH, d + 0.02, x, y + h, z, trimM, false);
-
-  return y + h + trimH;
+  if (!isLow) {
+    // Parapet Wall / Cornice Trim on rooftop
+    const trimH = 0.04;
+    const trimM = M("#71767e", { roughness: 0.6 });
+    bx(p, w + 0.02, trimH, d + 0.02, x, y + h, z, trimM, false);
+    return y + h + trimH;
+  }
+  return y + h;
 }
 
 /* ==========================================================================
    HIGH-DETAIL PROCEDURAL PROPS: Trees, Rooftops, Helipads, Fountains
    ========================================================================== */
 function tree(p, x, z, y, s, r) {
+  const isLow = currentQuality === "low";
+  if (isLow) {
+    // Single-mesh lightweight tree (1 draw call, no shadow)
+    const foliageM = M(pick(GRN, r), { roughness: 0.9, flatShading: true });
+    const leaf = new THREE.Mesh(CONE, foliageM);
+    leaf.scale.set(0.14 * s, 0.3 * s, 0.14 * s);
+    leaf.position.set(x, y + 0.15 * s, z);
+    p.add(leaf);
+    return;
+  }
+
   // Natural tapered wooden trunk
   cyl(p, 0.03 * s, 0.22 * s, x, y, z, M("#4a3321", { roughness: 0.9 }));
 
@@ -377,18 +478,26 @@ function tree(p, x, z, y, s, r) {
   const leafCluster1 = new THREE.Mesh(ICO, foliageM);
   leafCluster1.scale.set(0.18 * s, 0.18 * s, 0.18 * s);
   leafCluster1.position.set(x, y + 0.28 * s, z);
-  leafCluster1.castShadow = true;
+  leafCluster1.castShadow = (currentQuality === "high");
   p.add(leafCluster1);
 
   const leafCluster2 = new THREE.Mesh(ICO, foliageM);
   leafCluster2.scale.set(0.13 * s, 0.13 * s, 0.13 * s);
   leafCluster2.position.set(x + 0.04 * s, y + 0.35 * s, z - 0.03 * s);
-  leafCluster2.castShadow = true;
+  leafCluster2.castShadow = (currentQuality === "high");
   p.add(leafCluster2);
 }
 
 // Detailed Civilian Vehicle with Wheels, Windows & Chrome Trim
 function pcar(p, x, z, y, rot, col) {
+  const isLow = currentQuality === "low";
+  if (isLow) {
+    // Ultra-lightweight low-poly parked car (1 box mesh instead of 7!)
+    const o = bx(p, 0.32, 0.09, 0.16, x, y + 0.045, z, M(col, { roughness: 0.4, metalness: 0.4 }), false);
+    o.rotation.y = rot;
+    return;
+  }
+
   const q = new THREE.Group();
   // Chassis
   bx(q, 0.32, 0.07, 0.16, 0, 0.02, 0, M(col, { roughness: 0.25, metalness: 0.7 }));
@@ -396,7 +505,6 @@ function pcar(p, x, z, y, rot, col) {
   bx(q, 0.18, 0.065, 0.14, -0.01, 0.085, 0, M("#1a222f", { roughness: 0.1, metalness: 0.85 }));
   // Wheels (4 cylinders)
   const wheelM = M("#111111", { roughness: 0.9 });
-  const hubM = M("#cccccc", { metalness: 0.9, roughness: 0.2 });
   [
     [-0.1, -0.08],
     [0.1, -0.08],
@@ -418,9 +526,16 @@ function pcar(p, x, z, y, rot, col) {
 
 // Realistic Rooftop Detailing (HVAC chillers, water towers, satellite dishes)
 function roof(p, w, y, r, tank) {
+  const isLow = currentQuality === "low";
+  if (isLow) {
+    // 1 simple HVAC penthouse box on low quality
+    const hvacM = M("#71767e", { roughness: 0.7 });
+    bx(p, 0.2, 0.1, 0.16, 0, y, 0, hvacM, false);
+    return;
+  }
+
   // Dual-fan HVAC chiller unit
   const hvacM = M("#828892", { roughness: 0.5, metalness: 0.6 });
-  const fanM = M("#2b3038", { roughness: 0.4 });
   bx(p, 0.18, 0.09, 0.14, (r() - 0.5) * w * 0.4, y, (r() - 0.5) * w * 0.4, hvacM);
 
   // Elevator Penthouse access room
@@ -455,6 +570,12 @@ function roof(p, w, y, r, tank) {
 
 // Skyscraper Rooftop Helipad
 function helipad(p, x, y, z, sz) {
+  const isLow = currentQuality === "low";
+  if (isLow) {
+    cyl(p, sz, 0.02, x, y, z, M("#2d333b", { roughness: 0.8 }));
+    return;
+  }
+
   // Circular landing pad base
   cyl(p, sz, 0.02, x, y, z, M("#2d333b", { roughness: 0.8 }));
   // White outer ring
@@ -743,6 +864,7 @@ function buildCell(i) {
     r = rng(i * 131 + lv * 7 + 1),
     ex = real[i] ? Math.min(6, (real[i] / 6) | 0) : 0;
   let y = 0.1;
+  const isLow = currentQuality === "low";
 
   // Level 0: Open Space, Parks, Fountains, Parking
   if (lv === 0) {
@@ -752,20 +874,24 @@ function buildCell(i) {
       bx(c, 0.94, 0.02, 0.94, 0, y, 0, M("#3d7838", { roughness: 0.9 }), false);
       bx(c, 0.16, 0.022, 0.88, 0.08, y, 0, M("#d4cebe", { roughness: 0.9 }), false);
 
-      const n = 1 + ((r() * 3) | 0);
-      for (let k = 0; k < n; k++)
-        tree(c, (r() - 0.5) * 0.68, (r() - 0.5) * 0.68, y + 0.02, 0.85 + r() * 0.5, r);
+      if (isLow) {
+        tree(c, 0, 0, y + 0.02, 1.0, r);
+      } else {
+        const n = 1 + ((r() * 3) | 0);
+        for (let k = 0; k < n; k++)
+          tree(c, (r() - 0.5) * 0.68, (r() - 0.5) * 0.68, y + 0.02, 0.85 + r() * 0.5, r);
 
-      // Wooden park bench
-      const benchM = M("#6b492a", { roughness: 0.85 });
-      bx(c, 0.18, 0.03, 0.06, -0.15, y + 0.02, 0.28, benchM, false);
-      bx(c, 0.18, 0.06, 0.015, -0.15, y + 0.05, 0.31, benchM, false);
+        // Wooden park bench
+        const benchM = M("#6b492a", { roughness: 0.85 });
+        bx(c, 0.18, 0.03, 0.06, -0.15, y + 0.02, 0.28, benchM, false);
+        bx(c, 0.18, 0.06, 0.015, -0.15, y + 0.05, 0.31, benchM, false);
 
-      // Sparse bike placement: selective landmark lots
-      if (r() < 0.14) {
-        uBikeRack(c, 0.28, -0.22, y + 0.02, 2, 0.3);
-      } else if (r() < 0.22) {
-        parkedBike(c, -0.28, 0.22, y + 0.02, 0.6, pick(["#238636", "#0969da"], r));
+        // Sparse bike placement: selective landmark lots
+        if (r() < 0.14) {
+          uBikeRack(c, 0.28, -0.22, y + 0.02, 2, 0.3);
+        } else if (r() < 0.22) {
+          parkedBike(c, -0.28, 0.22, y + 0.02, 0.6, pick(["#238636", "#0969da"], r));
+        }
       }
     } else if (t < 0.8) {
       // Grand Civic Fountain Plaza
@@ -786,39 +912,43 @@ function buildCell(i) {
         }),
         false,
       );
-      cyl(c, 0.02, 0.22, 0, y + 0.08, 0, M("#39d353", { emissive: "#39d353", emissiveIntensity: 0.8 }), false);
-      [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ].forEach((a) => tree(c, a[0] * 0.36, a[1] * 0.36, y + 0.02, 0.72, r));
+      if (!isLow) {
+        cyl(c, 0.02, 0.22, 0, y + 0.08, 0, M("#39d353", { emissive: "#39d353", emissiveIntensity: 0.8 }), false);
+        [
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ].forEach((a) => tree(c, a[0] * 0.36, a[1] * 0.36, y + 0.02, 0.72, r));
 
-      // Landmark civic bike share & cafe patio
-      if (i === 170 || i === 240) {
-        bikeShareStation(c, -0.32, 0.32, y + 0.02, 3, 0);
-      }
-      if (r() < 0.12) {
-        cafePatio(c, 0.26, 0.26, y + 0.02);
+        // Landmark civic bike share & cafe patio
+        if (i === 170 || i === 240) {
+          bikeShareStation(c, -0.32, 0.32, y + 0.02, 3, 0);
+        }
+        if (r() < 0.12) {
+          cafePatio(c, 0.26, 0.26, y + 0.02);
+        }
       }
     } else {
       // Asphalt Parking Lot
       bx(c, 0.94, 0.016, 0.94, 0, y, 0, M("#262930", { roughness: 0.9 }), false);
-      for (const z of [-0.25, 0.25])
-        for (const x of [-0.3, 0, 0.3])
-          bx(c, 0.012, 0.004, 0.3, x, y + 0.016, z, M("#e2e8f0"), false);
-
       pcar(c, -0.15, -0.25, y + 0.016, Math.PI / 2, pick(CARC, r));
-      if (r() < 0.75)
-        pcar(c, 0.15, 0.25, y + 0.016, Math.PI / 2, pick(CARC, r));
+      if (!isLow) {
+        for (const z of [-0.25, 0.25])
+          for (const x of [-0.3, 0, 0.3])
+            bx(c, 0.012, 0.004, 0.3, x, y + 0.016, z, M("#e2e8f0"), false);
 
-      if (r() < 0.08) {
-        uBikeRack(c, -0.36, 0.30, y + 0.016, 2, Math.PI / 2);
-      } else if (r() < 0.05) {
-        const pt = createTruckModel(pick(["#f6f8fa", "#e2e8f0"], r));
-        pt.position.set(0.15, y + 0.016, -0.24);
-        pt.rotation.y = Math.PI / 2;
-        c.add(pt);
+        if (r() < 0.75)
+          pcar(c, 0.15, 0.25, y + 0.016, Math.PI / 2, pick(CARC, r));
+
+        if (r() < 0.08) {
+          uBikeRack(c, -0.36, 0.30, y + 0.016, 2, Math.PI / 2);
+        } else if (r() < 0.05) {
+          const pt = createTruckModel(pick(["#f6f8fa", "#e2e8f0"], r));
+          pt.position.set(0.15, y + 0.016, -0.24);
+          pt.rotation.y = Math.PI / 2;
+          c.add(pt);
+        }
       }
     }
     return;
@@ -839,33 +969,37 @@ function buildCell(i) {
         rf = new THREE.Mesh(HIP, M(pick(ROOFS, r), { roughness: 0.7 }));
       rf.scale.set(w * 0.84, 0.22, d * 0.84);
       rf.position.set(-0.1, top + 0.11, hz);
-      rf.castShadow = true;
+      rf.castShadow = !isLow;
       c.add(rf);
 
-      bx(c, 0.065, 0.2, 0.065, -0.1 + w * 0.22, top, hz - 0.05, M("#8d3d2f", { roughness: 0.85 }), false);
-      bx(c, 0.08, 0.14, 0.014, -0.1 + w * 0.18, y, hz + d / 2, M(pick(["#8d3d2f", "#21262d", "#276749"], r)), false);
-      bx(c, 0.16, 0.012, 0.42, 0.32, y, 0.1, M("#a0aec0"), false);
-      tree(c, 0.32, -0.3, y, 0.9, r);
+      if (!isLow) {
+        bx(c, 0.065, 0.2, 0.065, -0.1 + w * 0.22, top, hz - 0.05, M("#8d3d2f", { roughness: 0.85 }), false);
+        bx(c, 0.08, 0.14, 0.014, -0.1 + w * 0.18, y, hz + d / 2, M(pick(["#8d3d2f", "#21262d", "#276749"], r)), false);
+        bx(c, 0.16, 0.012, 0.42, 0.32, y, 0.1, M("#a0aec0"), false);
+        tree(c, 0.32, -0.3, y, 0.9, r);
 
-      if (r() < 0.16) {
-        parkedBike(c, 0.24, 0.22, y, 0.45, pick(["#238636", "#0969da", "#cf222e"], r));
+        if (r() < 0.16) {
+          parkedBike(c, 0.24, 0.22, y, 0.45, pick(["#238636", "#0969da", "#cf222e"], r));
+        }
       }
     } else {
       // Main Street Commercial Storefront
       const w = 0.82,
         d = 0.64,
-        top = bld(c, w, d, 2 + ((r() * 2) | 0), 0, y, -0.05, "res", pick(RES, r)),
-        ac = pick(["#c53030", "#238636", "#2f855a", "#c05621"], r);
+        top = bld(c, w, d, 2 + ((r() * 2) | 0), 0, y, -0.05, "res", pick(RES, r));
 
-      bx(c, w + 0.04, 0.035, 0.14, 0, y + 0.18, -0.05 + d / 2 + 0.06, M(ac, { roughness: 0.6 }), false);
-      bx(c, 0.48, 0.06, 0.012, 0, y + 0.32, -0.05 + d / 2 + 0.005, M("#ffe082", { emissive: "#ffe082", emissiveIntensity: night ? 1.4 : 0.2 }), false);
-      roof(c, w, top, r, false);
+      if (!isLow) {
+        const ac = pick(["#c53030", "#238636", "#2f855a", "#c05621"], r);
+        bx(c, w + 0.04, 0.035, 0.14, 0, y + 0.18, -0.05 + d / 2 + 0.06, M(ac, { roughness: 0.6 }), false);
+        bx(c, 0.48, 0.06, 0.012, 0, y + 0.32, -0.05 + d / 2 + 0.005, M("#ffe082", { emissive: "#ffe082", emissiveIntensity: night ? 1.4 : 0.2 }), false);
+        roof(c, w, top, r, false);
 
-      if (r() < 0.14) {
-        uBikeRack(c, -0.32, 0.36, y, 2, 0);
-      }
-      if (r() < 0.08) {
-        cafePatio(c, 0.26, 0.36, y);
+        if (r() < 0.14) {
+          uBikeRack(c, -0.32, 0.36, y, 2, 0);
+        }
+        if (r() < 0.08) {
+          cafePatio(c, 0.26, 0.36, y);
+        }
       }
     }
   } else if (lv === 2) {
@@ -875,27 +1009,32 @@ function buildCell(i) {
       t = bld(c, 0.78, 0.78, fl - 1, 0, b, 0, "res", pick(RES, r));
     roof(c, 0.78, t, r, r() < 0.65);
 
-    if (r() < 0.12) {
-      uBikeRack(c, -0.36, 0.36, y, 2, 0);
-    }
-    if (r() < 0.15) {
-      solarArray(c, 0.14, t, -0.05, 0.44, 0.28);
-    } else if (r() < 0.08) {
-      satelliteDish(c, 0.18, t, 0.15);
+    if (!isLow) {
+      if (r() < 0.12) {
+        uBikeRack(c, -0.36, 0.36, y, 2, 0);
+      }
+      if (r() < 0.15) {
+        solarArray(c, 0.14, t, -0.05, 0.44, 0.28);
+      } else if (r() < 0.08) {
+        satelliteDish(c, 0.18, t, 0.15);
+      }
     }
   } else if (lv === 3) {
     // Level 3: Corporate Office Tower
     const p = bld(c, 0.9, 0.9, 3, 0, y, 0, "tower", pick(TWR, r)),
       t = bld(c, 0.66, 0.66, 9 + ((r() * 5) | 0) + ex, 0, p, 0, "glass", pick(GLS, r));
-    bx(c, 0.42, 0.12, 0.42, 0, t, 0, M("#64748b", { metalness: 0.5 }), false);
-    roof(c, 0.52, t, r, false);
-
-    cyl(c, 0.014, 0.42, 0.1, t + 0.12, 0.1, M("#cbd5e1", { metalness: 0.8, roughness: 0.2 }), false);
-    if (r() < 0.18) {
-      solarArray(c, -0.14, t + 0.12, 0.12, 0.36, 0.22);
-    }
-    if (r() < 0.14) {
-      satelliteDish(c, 0.18, t + 0.12, -0.14);
+    if (!isLow) {
+      bx(c, 0.42, 0.12, 0.42, 0, t, 0, M("#64748b", { metalness: 0.5 }), false);
+      roof(c, 0.52, t, r, false);
+      cyl(c, 0.014, 0.42, 0.1, t + 0.12, 0.1, M("#cbd5e1", { metalness: 0.8, roughness: 0.2 }), false);
+      if (r() < 0.18) {
+        solarArray(c, -0.14, t + 0.12, 0.12, 0.36, 0.22);
+      }
+      if (r() < 0.14) {
+        satelliteDish(c, 0.18, t + 0.12, -0.14);
+      }
+    } else {
+      roof(c, 0.52, t, r, false);
     }
   } else {
     // Level 4: Megacity Supertall Skyscraper (4 Setback Tiers)
@@ -907,8 +1046,8 @@ function buildCell(i) {
     // Rooftop Helipad
     helipad(c, 0, h + 0.01, 0, 0.15);
 
-    // Executive Helicopter on prominent supertalls
-    if (r() < 0.35 || real[i] > 15) {
+    // Executive Helicopter on prominent supertalls (only on high/med)
+    if (!isLow && (r() < 0.35 || real[i] > 15)) {
       const heli = createHelicopter(pick(["#0969da", "#1f2328", "#238636", "#cf222e"], r));
       heli.position.set(0, h + 0.02, 0);
       heli.rotation.y = r() * Math.PI * 2;
@@ -921,10 +1060,12 @@ function buildCell(i) {
       });
     }
 
-    cyl(c, 0.014, 0.95, 0, h, 0, M("#cbd5e1", { metalness: 0.9, roughness: 0.1 }), false);
+    if (!isLow) {
+      cyl(c, 0.014, 0.95, 0, h, 0, M("#cbd5e1", { metalness: 0.9, roughness: 0.1 }), false);
+    }
     const b = new THREE.Mesh(ICO, beacon);
     b.scale.setScalar(0.045);
-    b.position.set(0, h + 0.95, 0);
+    b.position.set(0, h + (isLow ? 0.1 : 0.95), 0);
     c.add(b);
   }
 }
@@ -937,7 +1078,7 @@ const cars = [],
   heavyVehicles = [],
   activeHelis = [],
   D3 = new THREE.Object3D();
-let carM, cabM, wheelM, lightP, waterPlane, hoverBox, lastFilterKey = "";
+let carM, cabM, wheelM, lightP, groundPlane, majorGrid, minorGrid, slabMat, pavementMat, curbMat, hoverBox, staticPropsGroup, lastFilterKey = "";
 
 function inst(geo, m, list, shadow) {
   const o = new THREE.InstancedMesh(geo, m, list.length),
@@ -955,30 +1096,364 @@ function inst(geo, m, list, shadow) {
   return o;
 }
 
-// Procedural Dynamic Ocean Water
-function buildWater(TW, TD) {
-  const waterGeo = new THREE.PlaneGeometry(900, 900, 32, 32);
-  const waterMat = new THREE.MeshStandardMaterial({
-    color: "#080c10",
-    roughness: 0.1,
+// Architectural Precision Coordinate Grid & Ground Floor System
+function buildGridGround(TW, TD) {
+  // 1. Soft Matte Ground Plane that anchors buildings and receives soft shadows
+  const groundGeo = new THREE.PlaneGeometry(360, 360, 2, 2);
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: "#0d1117",
+    roughness: 0.95,
+    metalness: 0.05,
+  });
+  groundPlane = new THREE.Mesh(groundGeo, groundMat);
+  groundPlane.rotation.x = -Math.PI / 2;
+  groundPlane.position.y = -0.005;
+  groundPlane.receiveShadow = (currentQuality !== "low");
+  scene.add(groundPlane);
+
+  // 2. Dual-Layer Precision CAD Floor Grid
+  // Major Grid: 260x260 with 26 divisions = 10 units per cell (major district grid)
+  majorGrid = new THREE.GridHelper(260, 26, 0x238636, 0x30363d);
+  majorGrid.position.y = 0.005;
+  majorGrid.material.transparent = true;
+  majorGrid.material.opacity = 0.7;
+  scene.add(majorGrid);
+
+  // Minor Grid: 260x260 with 130 divisions = 2 units per cell (blocks & roads)
+  minorGrid = new THREE.GridHelper(260, 130, 0x21262d, 0x161b22);
+  minorGrid.position.y = 0.004;
+  minorGrid.material.transparent = true;
+  minorGrid.material.opacity = 0.45;
+  scene.add(minorGrid);
+}
+
+/* ==========================================================================
+   3D ARCHITECTURAL MODEL BRANDING & MONUMENT PLAQUE
+   ========================================================================== */
+const plaqueCanvas = document.createElement("canvas");
+plaqueCanvas.width = 2048;
+plaqueCanvas.height = 384;
+const plaqueCtx = plaqueCanvas.getContext("2d");
+const plaqueTexture = new THREE.CanvasTexture(plaqueCanvas);
+plaqueTexture.encoding = THREE.sRGBEncoding;
+plaqueTexture.minFilter = THREE.LinearFilter;
+plaqueTexture.magFilter = THREE.LinearFilter;
+plaqueTexture.generateMipmaps = false;
+
+let plaqueMesh = null, plaquePedestal = null, plaqueRimMat = null, plaqueFaceMat = null;
+let modelBrandingGroup = null, cityBaseGroup = null;
+let currentBrandingUser = "octocat", currentBrandingYear = "2026", currentBrandingCount = 0;
+
+function drawPlaqueCanvas(username = "octocat", year = "2026", count = 0, isLight = false) {
+  const w = plaqueCanvas.width;
+  const h = plaqueCanvas.height;
+
+  plaqueCtx.clearRect(0, 0, w, h);
+
+  const rawUser = String(username || window.currentUser || currentBrandingUser || "octocat").trim();
+  const cleanUser = rawUser.replace(/^@/, "") || "octocat";
+  const displayYr = String(year || window.currentYear || currentBrandingYear || "2026").toUpperCase();
+  const yrLabel = displayYr === "LAST" ? "LAST 12 MONTHS" : `${displayYr} ANNUAL ARCHIVE`;
+  const commitCount = typeof count === "number" && count > 0 ? count : (currentBrandingCount || 0);
+  const commitStr = commitCount > 0 ? commitCount.toLocaleString() : "ACTIVE";
+
+  // 1. Brushed Titanium / Obsidian Dark Base Plate
+  const bgGrad = plaqueCtx.createLinearGradient(0, 0, 0, h);
+  if (isLight) {
+    bgGrad.addColorStop(0, "#ffffff");
+    bgGrad.addColorStop(0.5, "#f6f8fa");
+    bgGrad.addColorStop(1, "#eaeef2");
+  } else {
+    bgGrad.addColorStop(0, "#161b22");
+    bgGrad.addColorStop(0.5, "#0d1117");
+    bgGrad.addColorStop(1, "#090d13");
+  }
+  plaqueCtx.fillStyle = bgGrad;
+  plaqueCtx.fillRect(0, 0, w, h);
+
+  // 2. Chamfered Metallic Edge & High-Precision Accent Inset
+  plaqueCtx.lineWidth = 6;
+  plaqueCtx.strokeStyle = isLight ? "#d0d7de" : "#30363d";
+  plaqueCtx.strokeRect(3, 3, w - 6, h - 6);
+
+  plaqueCtx.lineWidth = 2;
+  plaqueCtx.strokeStyle = isLight ? "rgba(9, 105, 218, 0.35)" : "rgba(63, 185, 80, 0.4)";
+  plaqueCtx.strokeRect(16, 16, w - 32, h - 32);
+
+  // 3. Four Corner Architectural Hex Rivets / Screws
+  const rivets = [
+    [36, 36],
+    [w - 36, 36],
+    [36, h - 36],
+    [w - 36, h - 36],
+  ];
+  rivets.forEach(([rx, ry]) => {
+    plaqueCtx.fillStyle = isLight ? "#afb8c1" : "#484f58";
+    plaqueCtx.beginPath();
+    plaqueCtx.arc(rx, ry, 10, 0, Math.PI * 2);
+    plaqueCtx.fill();
+    plaqueCtx.strokeStyle = isLight ? "#ffffff" : "#161b22";
+    plaqueCtx.lineWidth = 2;
+    plaqueCtx.beginPath();
+    plaqueCtx.moveTo(rx - 7, ry);
+    plaqueCtx.lineTo(rx + 7, ry);
+    plaqueCtx.moveTo(rx, ry - 7);
+    plaqueCtx.lineTo(rx, ry + 7);
+    plaqueCtx.stroke();
+  });
+
+  // 4. Git Skyline Architectural Circular Emblem
+  const emX = 120, emY = h / 2;
+  plaqueCtx.fillStyle = isLight ? "#dafbe1" : "rgba(63, 185, 80, 0.12)";
+  plaqueCtx.beginPath();
+  plaqueCtx.arc(emX, emY, 66, 0, Math.PI * 2);
+  plaqueCtx.fill();
+  plaqueCtx.strokeStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.lineWidth = 4;
+  plaqueCtx.stroke();
+
+  // Git Branch Vector Glyph
+  const gx = emX, gy = emY;
+  plaqueCtx.fillStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.strokeStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.lineWidth = 5.5;
+  plaqueCtx.lineCap = "round";
+
+  plaqueCtx.beginPath();
+  plaqueCtx.moveTo(gx - 16, gy - 34);
+  plaqueCtx.lineTo(gx - 16, gy + 34);
+  plaqueCtx.stroke();
+
+  plaqueCtx.beginPath();
+  plaqueCtx.moveTo(gx - 16, gy + 6);
+  plaqueCtx.quadraticCurveTo(gx - 1, gy - 10, gx + 20, gy - 18);
+  plaqueCtx.stroke();
+
+  [[gx - 16, gy - 34], [gx - 16, gy + 34], [gx + 20, gy - 18]].forEach(([nx, ny]) => {
+    plaqueCtx.beginPath();
+    plaqueCtx.arc(nx, ny, 8.5, 0, Math.PI * 2);
+    plaqueCtx.fill();
+    plaqueCtx.strokeStyle = isLight ? "#ffffff" : "#0d1117";
+    plaqueCtx.lineWidth = 2.5;
+    plaqueCtx.stroke();
+  });
+
+  // 5. Center-Left Typography: Hero Username & Archive Specs
+  plaqueCtx.textAlign = "left";
+
+  // Top Eyebrow Header
+  plaqueCtx.fillStyle = isLight ? "#57606a" : "#8b949e";
+  plaqueCtx.font = "bold 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+  plaqueCtx.fillText("GITSKYLINE • 3D ARCHITECTURAL MODEL", 230, 84);
+
+  // Eyebrow Pill Badge
+  const bX = 855, bY = 60, bW = 210, bH = 32;
+  plaqueCtx.fillStyle = isLight ? "#ddf4ff" : "rgba(56, 139, 253, 0.16)";
+  plaqueCtx.fillRect(bX, bY, bW, bH);
+  plaqueCtx.strokeStyle = isLight ? "#0969da" : "rgba(56, 139, 253, 0.45)";
+  plaqueCtx.lineWidth = 1.5;
+  plaqueCtx.strokeRect(bX, bY, bW, bH);
+  plaqueCtx.fillStyle = isLight ? "#0969da" : "#58a6ff";
+  plaqueCtx.font = "bold 17px ui-monospace, SFMono-Regular, monospace";
+  plaqueCtx.fillText("53 WEEKS × 7 DAYS", bX + 16, bY + 22);
+
+  // HERO USERNAME (Prominent Hero Element)
+  const maxUnameWidth = 1080;
+  let uFontSize = 118;
+  plaqueCtx.font = `900 ${uFontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+  while (plaqueCtx.measureText(`@${cleanUser}`).width > maxUnameWidth && uFontSize > 54) {
+    uFontSize -= 4;
+    plaqueCtx.font = `900 ${uFontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`;
+  }
+
+  const uX = 230, uY = 210;
+  // Green '@' prefix accent
+  plaqueCtx.fillStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.fillText("@", uX, uY);
+  const atWidth = plaqueCtx.measureText("@").width;
+
+  // Ultra-crisp high-contrast Username
+  plaqueCtx.fillStyle = isLight ? "#1f2328" : "#f0f6fc";
+  plaqueCtx.fillText(cleanUser, uX + atWidth, uY);
+
+  // Bottom Line: Contribution Archive & Live Indicator
+  plaqueCtx.fillStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.beginPath();
+  plaqueCtx.arc(242, 298, 6.5, 0, Math.PI * 2);
+  plaqueCtx.fill();
+
+  plaqueCtx.font = "bold 28px ui-monospace, SFMono-Regular, monospace";
+  plaqueCtx.fillStyle = isLight ? "#1a7f37" : "#7ee787";
+  plaqueCtx.fillText(`${yrLabel} • ${commitStr} COMMITS`, 260, 308);
+
+  // 6. Vertical Architectural Dividing Seam
+  const divX = 1360;
+  plaqueCtx.strokeStyle = isLight ? "#d0d7de" : "#30363d";
+  plaqueCtx.lineWidth = 2;
+  plaqueCtx.beginPath();
+  plaqueCtx.moveTo(divX, 46);
+  plaqueCtx.lineTo(divX, h - 46);
+  plaqueCtx.stroke();
+
+  // 7. Right Specification Card (Verified Developer Profile & CAD Specs)
+  const cardX = 1390, cardY = 46, cardW = 615, cardH = 292;
+  plaqueCtx.fillStyle = isLight ? "#f6f8fa" : "#161b22";
+  plaqueCtx.fillRect(cardX, cardY, cardW, cardH);
+  plaqueCtx.strokeStyle = isLight ? "#d0d7de" : "#30363d";
+  plaqueCtx.lineWidth = 2;
+  plaqueCtx.strokeRect(cardX, cardY, cardW, cardH);
+
+  // Card Header
+  plaqueCtx.fillStyle = isLight ? "#57606a" : "#8b949e";
+  plaqueCtx.font = "bold 20px ui-monospace, SFMono-Regular, monospace";
+  plaqueCtx.fillText("DEVELOPER SPECIFICATION", cardX + 30, cardY + 42);
+
+  // Monospace Repository Link
+  let specFontSize = 32;
+  plaqueCtx.font = `bold ${specFontSize}px ui-monospace, SFMono-Regular, monospace`;
+  while (plaqueCtx.measureText(`github.com/${cleanUser}`).width > 550 && specFontSize > 20) {
+    specFontSize -= 2;
+    plaqueCtx.font = `bold ${specFontSize}px ui-monospace, SFMono-Regular, monospace`;
+  }
+  plaqueCtx.fillStyle = isLight ? "#0969da" : "#58a6ff";
+  plaqueCtx.fillText(`github.com/${cleanUser}`, cardX + 30, cardY + 98);
+
+  // CAD Technical Details Grid
+  plaqueCtx.font = "bold 21px ui-monospace, SFMono-Regular, monospace";
+  plaqueCtx.fillStyle = isLight ? "#57606a" : "#8b949e";
+  plaqueCtx.fillText("ANNUAL COMMITS:", cardX + 30, cardY + 160);
+  plaqueCtx.fillText("CAD MATRIX:", cardX + 30, cardY + 215);
+  plaqueCtx.fillText("SCALE / EXPORT:", cardX + 30, cardY + 265);
+
+  plaqueCtx.fillStyle = isLight ? "#1a7f37" : "#3fb950";
+  plaqueCtx.fillText(commitStr, cardX + 245, cardY + 160);
+
+  plaqueCtx.fillStyle = isLight ? "#1f2328" : "#f0f6fc";
+  plaqueCtx.fillText("53 × 7 VOXELS (371 CELLS)", cardX + 245, cardY + 215);
+  plaqueCtx.fillText("1:1 METRIC • STL / OBJ / PNG", cardX + 245, cardY + 265);
+
+  plaqueTexture.needsUpdate = true;
+}
+
+function updateModelBranding(user, year, count) {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  const u = user || window.currentUser || currentBrandingUser || "octocat";
+  const y = year || window.currentYear || currentBrandingYear || "2026";
+
+  let c = count;
+  if (c == null) {
+    if (window.allYearsData && window.allYearsData.total && window.allYearsData.total[y] != null) {
+      c = window.allYearsData.total[y];
+    } else if (window.real && Array.isArray(window.real)) {
+      c = window.real.reduce((acc, val) => acc + (val || 0), 0);
+    } else {
+      c = currentBrandingCount || 0;
+    }
+  }
+  currentBrandingUser = u;
+  currentBrandingYear = y;
+  currentBrandingCount = c;
+
+  drawPlaqueCanvas(u, y, c, isLight);
+
+  if (plaqueRimMat) {
+    plaqueRimMat.color.set(isLight ? 0xd0d7de : 0x21262d);
+  }
+  if (plaquePedestal) {
+    plaquePedestal.material.color.set(isLight ? 0xeaeef2 : 0x161b22);
+  }
+}
+window.updateModelBranding = updateModelBranding;
+
+function buildModelBranding(TW, TD) {
+  const isLight = document.documentElement.getAttribute("data-theme") === "light";
+  modelBrandingGroup = new THREE.Group();
+  modelBrandingGroup.name = "ArchitecturalMonumentPlaque";
+
+  // 1. Sleek Chamfered Pedestal Base
+  const pedGeo = new THREE.BoxGeometry(22, 0.4, 2.5);
+  const pedMat = new THREE.MeshStandardMaterial({
+    color: isLight ? 0xeaeef2 : 0x161b22,
+    roughness: 0.85,
+    metalness: 0.15,
+  });
+  plaquePedestal = new THREE.Mesh(pedGeo, pedMat);
+  plaquePedestal.position.set(0, 0.2, 7.35);
+  plaquePedestal.castShadow = (currentQuality !== "low");
+  plaquePedestal.receiveShadow = (currentQuality !== "low");
+  modelBrandingGroup.add(plaquePedestal);
+
+  // 2. Dual Metallic Standoff Pins
+  const pinGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.7, 16);
+  const pinMat = new THREE.MeshStandardMaterial({
+    color: 0x8b949e,
+    roughness: 0.25,
     metalness: 0.85,
   });
-  waterPlane = new THREE.Mesh(waterGeo, waterMat);
-  waterPlane.rotation.x = -Math.PI / 2;
-  waterPlane.position.y = -0.46;
-  waterPlane.receiveShadow = false;
-  scene.add(waterPlane);
+  const pinL = new THREE.Mesh(pinGeo, pinMat);
+  pinL.position.set(-8.5, 0.7, 7.35);
+  pinL.castShadow = (currentQuality !== "low");
+
+  const pinR = new THREE.Mesh(pinGeo, pinMat);
+  pinR.position.set(8.5, 0.7, 7.35);
+  pinR.castShadow = (currentQuality !== "low");
+  modelBrandingGroup.add(pinL, pinR);
+
+  // 3. Tilted Architectural Display Plaque Plate
+  // Exact 2048 x 384 aspect ratio (5.333:1) -> 20.0 x 3.75
+  const plaqueBoxGeo = new THREE.BoxGeometry(20, 3.75, 0.28);
+  plaqueRimMat = new THREE.MeshStandardMaterial({
+    color: isLight ? 0xd0d7de : 0x21262d,
+    roughness: 0.35,
+    metalness: 0.75,
+  });
+  plaqueFaceMat = new THREE.MeshStandardMaterial({
+    map: plaqueTexture,
+    roughness: 0.28,
+    metalness: 0.65,
+  });
+
+  const boxMats = [
+    plaqueRimMat,
+    plaqueRimMat,
+    plaqueRimMat,
+    plaqueRimMat,
+    plaqueFaceMat,
+    plaqueRimMat,
+  ];
+
+  plaqueMesh = new THREE.Mesh(plaqueBoxGeo, boxMats);
+  plaqueMesh.position.set(0, 2.1, 7.35);
+  plaqueMesh.rotation.x = -0.38; // 22° tilt back facing the camera
+  plaqueMesh.castShadow = (currentQuality !== "low");
+  plaqueMesh.receiveShadow = (currentQuality !== "low");
+  modelBrandingGroup.add(plaqueMesh);
+
+  scene.add(modelBrandingGroup);
+  updateModelBranding(window.currentUser || "octocat", window.currentYear || "2026");
 }
 
 function buildStatic() {
   const TW = px(W - 1) + S + 5,
     TD = pz(D - 1) + S + 5;
 
-  buildWater(TW, TD);
+  buildGridGround(TW, TD);
 
-  // Foundation Bed Slab & Dark Asphalt Road Grid Layer
-  bx(scene, TW, 0.5, TD, 0, -0.5, 0, M("#373e48", { roughness: 0.8 }), false);
-  bx(scene, TW, 0.04, TD, 0, 0, 0, M("#1e232a", { roughness: 0.95 }), false); // Pavement
+  // Foundation Bed Slab & Asphalt Road Grid Layer
+  slabMat = M("#21262d", { roughness: 0.85 });
+  pavementMat = M("#161b22", { roughness: 0.95 });
+  curbMat = M("#30363d", { roughness: 0.8 });
+
+  cityBaseGroup = new THREE.Group();
+  cityBaseGroup.name = "FoundationBedAndRoads";
+  scene.add(cityBaseGroup);
+
+  bx(cityBaseGroup, TW, 0.5, TD, 0, -0.5, 0, slabMat, false);
+  bx(cityBaseGroup, TW, 0.04, TD, 0, 0, 0, pavementMat, false); // Pavement
+
+  staticPropsGroup = new THREE.Group();
+  staticPropsGroup.name = "SidewalkStreetFurnitureAndTrees";
+  scene.add(staticPropsGroup);
 
   const poles = [],
     heads = [],
@@ -1000,7 +1475,7 @@ function buildStatic() {
         xm = (xa + xb) / 2;
 
       // Concrete Raised Sidewalk Block Curb
-      bx(scene, xb - xa, 0.1, zb - za, xm, 0, (za + zb) / 2, M("#949ba6", { roughness: 0.8 }), false);
+      bx(cityBaseGroup, xb - xa, 0.1, zb - za, xm, 0, (za + zb) / 2, curbMat, false);
 
       // Modern Curved Gooseneck Street Lamps
       [
@@ -1029,16 +1504,18 @@ function buildStatic() {
         }),
       );
 
-      // Sidewalk Street Furniture: Strategic Landmark Placement
+      // Sidewalk Street Furniture: in staticPropsGroup so it can be hidden on low quality!
       if (d0 === 0) {
-        if (c === 3 || c === 9) busStopShelter(scene, xm, za + 0.16, 0.1, 0);
-        if (c === 6) bikeShareStation(scene, xm + 0.45, zb - 0.16, 0.1, 3, Math.PI);
+        if (c === 3 || c === 9) busStopShelter(staticPropsGroup, xm, za + 0.16, 0.1, 0);
+        if (c === 6) bikeShareStation(staticPropsGroup, xm + 0.45, zb - 0.16, 0.1, 3, Math.PI);
         if (c === 0 || c === 6 || c === 12) {
-          fireHydrant(scene, xa + 0.16, za + 0.16, 0.1);
-          fireHydrant(scene, xb - 0.16, zb - 0.16, 0.1);
+          fireHydrant(staticPropsGroup, xa + 0.16, za + 0.16, 0.1);
+          fireHydrant(staticPropsGroup, xb - 0.16, zb - 0.16, 0.1);
         }
       }
     }
+
+  staticPropsGroup.visible = (currentQuality !== "low");
 
   // Avenue Roadways Grid
   const vR = [], hR = [], dv = [], dh = [];
@@ -1072,7 +1549,7 @@ function buildStatic() {
   inst(BOX, M("#fff8db", { roughness: 0.4 }), dv.concat(dh), false);
 
   // Street Lamp Poles & Glowing Lantern Heads
-  inst(CYL, M("#474d56", { metalness: 0.8, roughness: 0.3 }), poles, true);
+  inst(CYL, M("#474d56", { metalness: 0.8, roughness: 0.3 }), poles, currentQuality === "high");
   const hm = new THREE.MeshStandardMaterial({
     color: "#ffe082",
     emissive: "#ffb74d",
@@ -1082,8 +1559,8 @@ function buildStatic() {
   inst(ICO, hm, heads, false);
 
   // Street Trees (Trunk & Canopies)
-  inst(CYL, M("#3b2617", { roughness: 0.9 }), tr.filter((_, i) => i % 2 === 0), true);
-  inst(ICO, M("#2e7d32", { flatShading: true, roughness: 0.85 }), tr.filter((_, i) => i % 2 === 1), true);
+  inst(CYL, M("#3b2617", { roughness: 0.9 }), tr.filter((_, i) => i % 2 === 0), currentQuality === "high");
+  inst(ICO, M("#2e7d32", { flatShading: true, roughness: 0.85 }), tr.filter((_, i) => i % 2 === 1), currentQuality === "high");
 
   // Street Lamp Halo Glow Particles
   const gp = new THREE.Points(
@@ -1101,7 +1578,7 @@ function buildStatic() {
   scene.add(gp);
   glows.push(gp);
 
-  // 110 Autonomous Vehicles Simulation
+  // Autonomous Vehicles Simulation
   const rr = rng(99);
   for (let k = 0; k < 110; k++) {
     const v = rr() < 0.42;
@@ -1121,11 +1598,15 @@ function buildStatic() {
   cabM = new THREE.InstancedMesh(BOX, M("#111827", { roughness: 0.1, metalness: 0.9 }), cars.length);
 
   cars.forEach((c, i) => carM.setColorAt(i, new THREE.Color(c.col)));
+  const initialCarCount = currentQuality === "low" ? 20 : currentQuality === "med" ? 40 : 80;
+  carM.count = initialCarCount;
+  cabM.count = initialCarCount;
+
   [carM, cabM].forEach((o) => {
     o.frustumCulled = false;
     scene.add(o);
   });
-  carM.castShadow = true;
+  carM.castShadow = (currentQuality === "high");
 
   // Real-time Vehicle Headlights & Taillights
   const col = [];
@@ -1166,6 +1647,7 @@ function buildStatic() {
       riderCol: pick(riderColors, rr),
       helmetCol: pick(helmetColors, rr),
     });
+    bikeMesh.visible = (currentQuality === "high") || (currentQuality === "med" && k < 4);
     scene.add(bikeMesh);
 
     bikes.push({
@@ -1197,7 +1679,8 @@ function buildStatic() {
     const mesh = isBus
       ? createBusModel(pick(busColors, rr))
       : createTruckModel(pick(truckColors, rr));
-    mesh.castShadow = true;
+    mesh.castShadow = (currentQuality === "high");
+    mesh.visible = (currentQuality === "high") || (currentQuality === "med" && k < 2);
     scene.add(mesh);
 
     heavyVehicles.push({
@@ -1229,11 +1712,22 @@ function buildStatic() {
   );
   hoverBox.visible = false;
   scene.add(hoverBox);
+
+  // 3D Architectural Model Branding Monument Plaque
+  buildModelBranding(TW, TD);
 }
 
 function stepCars(dt) {
-  const pa = lightP.geometry.attributes.position.array;
-  cars.forEach((c, i) => {
+  if (!carM || !cabM) return;
+  const activeCount = currentQuality === "low" ? 20 : currentQuality === "med" ? 40 : 80;
+  carM.count = Math.min(activeCount, cars.length);
+  cabM.count = Math.min(activeCount, cars.length);
+
+  const pa = lightP ? lightP.geometry.attributes.position.array : null;
+  const updateLights = currentQuality !== "low" || (frameCount % 2 === 0);
+
+  for (let i = 0; i < carM.count; i++) {
+    const c = cars[i];
     c.u += c.sp * dt;
     if (c.u > c.b) c.u = c.a;
     const p = c.s > 0 ? c.u : c.a + c.b - c.u,
@@ -1259,16 +1753,21 @@ function stepCars(dt) {
     D3.updateMatrix();
     cabM.setMatrixAt(i, D3.matrix);
 
-    pa.set(
-      [
-        x + cx * 0.2, 0.1, z + sz * 0.2,
-        x - cx * 0.2, 0.1, z - sz * 0.2,
-      ],
-      i * 6,
-    );
-  });
-  carM.instanceMatrix.needsUpdate = cabM.instanceMatrix.needsUpdate = true;
-  lightP.geometry.attributes.position.needsUpdate = true;
+    if (pa && updateLights) {
+      pa[i * 6] = x + cx * 0.2;
+      pa[i * 6 + 1] = 0.1;
+      pa[i * 6 + 2] = z + sz * 0.2;
+      pa[i * 6 + 3] = x - cx * 0.2;
+      pa[i * 6 + 4] = 0.1;
+      pa[i * 6 + 5] = z - sz * 0.2;
+    }
+  }
+
+  carM.instanceMatrix.needsUpdate = true;
+  cabM.instanceMatrix.needsUpdate = true;
+  if (lightP && updateLights) {
+    lightP.geometry.attributes.position.needsUpdate = true;
+  }
 }
 
 function stepBikes(dt) {
@@ -1314,53 +1813,168 @@ function stepHeavyTraffic(dt) {
 }
 
 /* ==========================================================================
-   DYNAMIC ATMOSPHERE, LIGHTING & DAY/NIGHT CYCLES
+   DYNAMIC STUDIO ATMOSPHERE, CAD GRID & LIGHTING
    ========================================================================== */
+function drawGridBackground(isLight, n) {
+  const w = skyCanvas.width;
+  const h = skyCanvas.height;
+
+  // 1. Clean Studio Background (No harsh outdoor sun or empty void)
+  const baseBg = isLight ? (n ? "#161b22" : "#f6f8fa") : (n ? "#090d13" : "#0d1117");
+  skyContext.fillStyle = baseBg;
+  skyContext.fillRect(0, 0, w, h);
+
+  // 2. Blueprint Precision Coordinate Grid
+  const cellSize = 32;
+  const majorStep = 4; // Major grid line every 128px
+  const minorLineColor = isLight
+    ? (n ? "rgba(255, 255, 255, 0.04)" : "rgba(140, 149, 159, 0.18)")
+    : (n ? "rgba(255, 255, 255, 0.03)" : "rgba(110, 118, 129, 0.14)");
+  const majorLineColor = isLight
+    ? (n ? "rgba(56, 139, 253, 0.22)" : "rgba(9, 105, 218, 0.18)")
+    : (n ? "rgba(56, 139, 253, 0.18)" : "rgba(56, 139, 253, 0.22)");
+  const crossColor = isLight
+    ? (n ? "rgba(56, 139, 253, 0.45)" : "rgba(9, 105, 218, 0.38)")
+    : (n ? "rgba(56, 139, 253, 0.35)" : "rgba(56, 139, 253, 0.45)");
+
+  // Minor grid lines
+  skyContext.lineWidth = 1;
+  skyContext.strokeStyle = minorLineColor;
+  skyContext.beginPath();
+  for (let x = 0; x <= w; x += cellSize) {
+    if (x % (cellSize * majorStep) !== 0) {
+      skyContext.moveTo(x + 0.5, 0);
+      skyContext.lineTo(x + 0.5, h);
+    }
+  }
+  for (let y = 0; y <= h; y += cellSize) {
+    if (y % (cellSize * majorStep) !== 0) {
+      skyContext.moveTo(0, y + 0.5);
+      skyContext.lineTo(w, y + 0.5);
+    }
+  }
+  skyContext.stroke();
+
+  // Major grid lines
+  skyContext.lineWidth = 1.5;
+  skyContext.strokeStyle = majorLineColor;
+  skyContext.beginPath();
+  for (let x = 0; x <= w; x += cellSize * majorStep) {
+    skyContext.moveTo(x + 0.5, 0);
+    skyContext.lineTo(x + 0.5, h);
+  }
+  for (let y = 0; y <= h; y += cellSize * majorStep) {
+    skyContext.moveTo(0, y + 0.5);
+    skyContext.lineTo(w, y + 0.5);
+  }
+  skyContext.stroke();
+
+  // Technical Intersection Crosshairs (+)
+  skyContext.lineWidth = 1.5;
+  skyContext.strokeStyle = crossColor;
+  const arm = 5;
+  skyContext.beginPath();
+  for (let x = 0; x <= w; x += cellSize * majorStep) {
+    for (let y = 0; y <= h; y += cellSize * majorStep) {
+      skyContext.moveTo(x - arm, y + 0.5);
+      skyContext.lineTo(x + arm, y + 0.5);
+      skyContext.moveTo(x + 0.5, y - arm);
+      skyContext.lineTo(x + 0.5, y + arm);
+    }
+  }
+  skyContext.stroke();
+
+  // 3. Subtle Peripheral Studio Vignette
+  const vignette = skyContext.createRadialGradient(w / 2, h / 2, w * 0.22, w / 2, h / 2, w * 0.72);
+  vignette.addColorStop(0, "rgba(0,0,0,0)");
+  vignette.addColorStop(1, isLight ? (n ? "rgba(0,0,0,0.25)" : "rgba(208, 215, 222, 0.32)") : (n ? "rgba(0,0,0,0.38)" : "rgba(1, 4, 9, 0.42)"));
+  skyContext.fillStyle = vignette;
+  skyContext.fillRect(0, 0, w, h);
+
+  skyTexture.needsUpdate = true;
+  scene.background = skyTexture;
+  scene.fog = null; // Removed fog void
+}
+
+function updateGridTheme(isLight, n) {
+  if (majorGrid) {
+    scene.remove(majorGrid);
+    if (majorGrid.geometry) majorGrid.geometry.dispose();
+  }
+  if (minorGrid) {
+    scene.remove(minorGrid);
+    if (minorGrid.geometry) minorGrid.geometry.dispose();
+  }
+
+  const cCenter = isLight ? 0x1a7f37 : 0x238636;
+  const cMajor = isLight ? (n ? 0x57606a : 0xd0d7de) : (n ? 0x21262d : 0x30363d);
+  const cMinor = isLight ? (n ? 0x21262d : 0xeaeef2) : (n ? 0x161b22 : 0x1c2128);
+
+  majorGrid = new THREE.GridHelper(260, 26, cCenter, cMajor);
+  majorGrid.position.y = 0.005;
+  majorGrid.material.transparent = true;
+  majorGrid.material.opacity = isLight ? 0.75 : 0.65;
+  scene.add(majorGrid);
+
+  minorGrid = new THREE.GridHelper(260, 130, cMinor, cMinor);
+  minorGrid.position.y = 0.004;
+  minorGrid.material.transparent = true;
+  minorGrid.material.opacity = isLight ? 0.45 : 0.35;
+  scene.add(minorGrid);
+
+  if (groundPlane) {
+    const groundCol = isLight ? (n ? 0x161b22 : 0xf6f8fa) : (n ? 0x090d13 : 0x0d1117);
+    groundPlane.material.color.set(groundCol);
+  }
+
+  if (slabMat) {
+    slabMat.color.set(isLight ? (n ? 0x21262d : 0xd0d7de) : (n ? 0x161b22 : 0x21262d));
+  }
+  if (pavementMat) {
+    pavementMat.color.set(isLight ? (n ? 0x161b22 : 0xeaeef2) : (n ? 0x0d1117 : 0x161b22));
+  }
+  if (curbMat) {
+    curbMat.color.set(isLight ? (n ? 0x30363d : 0xd0d7de) : (n ? 0x21262d : 0x30363d));
+  }
+}
+
 function applyTime() {
   const isLight = document.documentElement.getAttribute("data-theme") === "light";
   const n = night;
 
-  let skyCol;
+  // 1. Grid Background & Zero Fog
+  drawGridBackground(isLight, n);
+
+  // 2. 3D Architectural CAD Grid & Materials
+  updateGridTheme(isLight, n);
+
+  // 3. Balanced 3-Point Architectural Studio Lighting Rig
   if (isLight) {
-    skyCol = n ? 0x161b22 : 0xf6f8fa;
-  } else {
-    skyCol = n ? 0x010409 : 0x161b22;
-  }
-
-  const skyGradient = skyContext.createLinearGradient(0, 0, 0, skyCanvas.height);
-  skyGradient.addColorStop(0, isLight ? (n ? "#253039" : "#dce8f0") : (n ? "#09120f" : "#182027"));
-  skyGradient.addColorStop(1, `#${skyCol.toString(16).padStart(6, "0")}`);
-  skyContext.fillStyle = skyGradient;
-  skyContext.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
-
-  const horizonGlow = skyContext.createRadialGradient(256, 390, 0, 256, 390, 240);
-  horizonGlow.addColorStop(0, `rgba(63, 185, 80, ${n ? 0.12 : 0.07})`);
-  horizonGlow.addColorStop(1, "rgba(63, 185, 80, 0)");
-  skyContext.fillStyle = horizonGlow;
-  skyContext.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
-  skyTexture.needsUpdate = true;
-  scene.background = skyTexture;
-  scene.fog = new THREE.FogExp2(skyCol, n ? 0.009 : 0.0045);
-
-  // Realistic Hemispheric Skylight
-  if (isLight) {
-    hemi.color.set(n ? 0x57606a : 0xffffff);
+    hemi.color.set(n ? 0x485260 : 0xffffff);
     hemi.groundColor.set(n ? 0x161b22 : 0xd0d7de);
-    hemi.intensity = n ? 0.5 : 1.1;
+    hemi.intensity = n ? 0.55 : 0.85;
   } else {
-    hemi.color.set(n ? 0x223026 : 0xf0f6fc);
-    hemi.groundColor.set(n ? 0x010409 : 0x0d1117);
-    hemi.intensity = n ? 0.42 : 0.95;
+    hemi.color.set(n ? 0x2d333b : 0xf0f6fc);
+    hemi.groundColor.set(n ? 0x090d13 : 0x0d1117);
+    hemi.intensity = n ? 0.5 : 0.75;
   }
 
-  // Directional Sunlight / Cool Moon
-  sun.color.set(n ? 0xd0d7de : (isLight ? 0xfffcf5 : 0xfff3db));
-  sun.intensity = n ? 0.45 : (isLight ? 1.45 : 1.35);
-  sun.position.set(n ? -32 : 36, n ? 48 : 45, 26);
+  // Key Studio Light (Neutral white directional studio light, no sun glare)
+  sun.color.set(n ? 0xd0d7de : (isLight ? 0xffffff : 0xf4f7fa));
+  sun.intensity = n ? 0.65 : (isLight ? 1.05 : 0.95);
+  sun.position.set(24, 42, 28);
 
-  // Fill Light for Natural Shadow Illumination
-  fillLight.color.set(n ? 0x161b22 : (isLight ? 0xe1e4e8 : 0x30363d));
-  fillLight.intensity = n ? 0.25 : 0.45;
+  // Fill Light (Gentle uniform fill so building facets and windows are crisp)
+  fillLight.color.set(n ? 0x21262d : (isLight ? 0xd8dee4 : 0x38434f));
+  fillLight.intensity = n ? 0.35 : 0.52;
+  fillLight.position.set(-30, 26, -24);
+
+  // Rim Light (Contour highlight for architectural rooftops against grid)
+  if (typeof rimLight !== "undefined") {
+    rimLight.color.set(n ? 0x58a6ff : (isLight ? 0x0969da : 0x388bfd));
+    rimLight.intensity = n ? 0.28 : 0.38;
+    rimLight.position.set(0, 36, -42);
+  }
 
   // Window Mats Emissive Control
   winMats.forEach((m) => (m.emissiveIntensity = n ? 1.25 : 0.05));
@@ -1372,8 +1986,14 @@ function applyTime() {
     const span = todBtn.querySelector("span");
     if (span) span.textContent = n ? "Daylight" : "Night Mode";
   }
+
+  // Synchronize 3D Plaque Monument Branding with Theme
+  updateModelBranding(currentBrandingUser, currentBrandingYear);
 }
+window.applyTime = applyTime;
+
 buildStatic();
+applyTime();
 
 /* ==========================================================================
    CAMERA & ORBIT CONTROLS
@@ -1468,17 +2088,19 @@ function setCameraPreset(mode) {
   }
 }
 
-function takeSnapshot() {
+function takeSnapshot(username, year) {
   try {
     renderer.render(scene, cam);
     const dataUrl = cv.toDataURL("image/png");
+    const u = username || window.currentUser || currentBrandingUser || "octocat";
+    const y = year || window.currentYear || currentBrandingYear || "2026";
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `gitskyline-${Date.now()}.png`;
+    a.download = `github-skyline-${u}-${y}.png`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    showToast("3D Viewport snapshot downloaded");
+    showToast(`Exported 3D Snapshot: github-skyline-${u}-${y}.png`);
   } catch (e) {
     showToast("Snapshot failed");
   }
@@ -1510,75 +2132,154 @@ function highlightCell3D(i) {
 }
 window.highlightCell3D = highlightCell3D;
 
-/* 3D Printable STL Model Exporter */
-function exportSTL(username = "github-user", year = "skyline") {
-  const triangles = [];
+/* ==========================================================================
+   PRODUCTION 3D MODEL EXPORTERS: GLB (Textured), Wavefront OBJ & STL
+   Exports the genuine procedural architecture, facades, materials & plaque
+   ========================================================================== */
 
-  function addBox(x1, y1, z1, x2, y2, z2) {
-    const p1 = [x1, y1, z1], p2 = [x2, y1, z1], p3 = [x2, y2, z1], p4 = [x1, y2, z1];
-    const p5 = [x1, y1, z2], p6 = [x2, y1, z2], p7 = [x2, y2, z2], p8 = [x1, y2, z2];
+function getExportableModel(username, year) {
+  const u = username || window.currentUser || currentBrandingUser || "octocat";
+  const y = year || window.currentYear || currentBrandingYear || "2026";
 
-    function tri(a, b, c) {
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const nx = u[1] * v[2] - u[2] * v[1];
-      const ny = u[2] * v[0] - u[0] * v[2];
-      const nz = u[0] * v[1] - u[1] * v[0];
-      const len = Math.hypot(nx, ny, nz) || 1;
-      triangles.push({
-        n: [nx / len, ny / len, nz / len],
-        a, b, c,
-      });
-    }
+  const exportRoot = new THREE.Group();
+  exportRoot.name = `GitSkyline_${u}_${y}`;
 
-    // 6 Faces (12 triangles)
-    tri(p1, p3, p2); tri(p1, p4, p3);
-    tri(p5, p6, p7); tri(p5, p7, p8);
-    tri(p1, p8, p4); tri(p1, p5, p8);
-    tri(p2, p3, p7); tri(p2, p7, p6);
-    tri(p4, p8, p7); tri(p4, p7, p3);
-    tri(p1, p2, p6); tri(p1, p6, p5);
+  // Ensure matrix hierarchy across the live scene is updated
+  scene.updateMatrixWorld(true);
+
+  // 1. Foundation Bed Slab, Pavement & Block Curbs
+  if (cityBaseGroup) {
+    exportRoot.add(cityBaseGroup.clone(true));
   }
 
-  // Ground baseplate slab
-  const baseW = 53 * 1.6 + 4;
-  const baseD = 7 * 1.6 + 4;
-  addBox(-baseW / 2, 0, -baseD / 2, baseW / 2, 1.2, baseD / 2);
+  // 2. 3D Architectural Monument Plaque with Username
+  if (modelBrandingGroup) {
+    exportRoot.add(modelBrandingGroup.clone(true));
+  }
 
-  // Buildings for each day
-  for (let w = 0; w < W; w++) {
-    for (let d = 0; d < D; d++) {
-      const idx = w * D + d;
-      const v = g[idx];
-      if (v > 0) {
-        const posX = X0 + px(w);
-        const posZ = Z0 + pz(d);
-        const bh = Math.max(1.5, v * 2.2 + (cnt(idx) ? Math.min(8, cnt(idx) * 0.35) : 0));
-        addBox(posX - 0.6, 1.2, posZ - 0.6, posX + 0.6, 1.2 + bh, posZ + 0.6);
+  // 3. Sidewalk Street Lamps & Avenue Trees
+  if (staticPropsGroup) {
+    exportRoot.add(staticPropsGroup.clone(true));
+  }
+
+  // 4. All 371 Contribution Cells (Procedural Buildings, Facade Textures, Roofs, Spire Antennas, Parks)
+  const lotsGroup = new THREE.Group();
+  lotsGroup.name = "ContributionSkylineBuildings";
+  for (let i = 0; i < N; i++) {
+    if (cellG[i] && cellG[i].children.length > 0) {
+      const cellClone = cellG[i].clone(true);
+      cellClone.name = `Lot_W${Math.floor(i / D)}_D${i % D}_L${g[i]}`;
+      lotsGroup.add(cellClone);
+    }
+  }
+  exportRoot.add(lotsGroup);
+
+  exportRoot.updateMatrixWorld(true);
+  return exportRoot;
+}
+window.getExportableModel = getExportableModel;
+
+/* 1. Full-Color PBR Textured 3D Model Exporter (GLB / glTF) */
+function exportGLB(username, year) {
+  if (typeof THREE.GLTFExporter === "undefined") {
+    showToast("GLTF Exporter not loaded");
+    return;
+  }
+  const u = username || window.currentUser || currentBrandingUser || "octocat";
+  const y = year || window.currentYear || currentBrandingYear || "2026";
+  showToast(`Compiling textured 3D model for @${u}...`);
+
+  const model = getExportableModel(u, y);
+  const exporter = new THREE.GLTFExporter();
+
+  try {
+    exporter.parse(
+      model,
+      function (result) {
+        if (result instanceof ArrayBuffer) {
+          const blob = new Blob([result], { type: "model/gltf-binary" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `github-skyline-${u}-${y}.glb`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(a.href);
+          showToast(`Downloaded Textured 3D Model: github-skyline-${u}-${y}.glb (${(blob.size / 1024).toFixed(0)} KB)`);
+        } else {
+          const output = JSON.stringify(result, null, 2);
+          const blob = new Blob([output], { type: "model/gltf+json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `github-skyline-${u}-${y}.gltf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(a.href);
+          showToast(`Downloaded 3D Model: github-skyline-${u}-${y}.gltf`);
+        }
+      },
+      {
+        binary: true,
+        embedImages: true,
+        onlyVisible: true,
       }
-    }
+    );
+  } catch (err) {
+    showToast(`GLB export error: ${err.message}`);
+  }
+}
+window.exportGLB = exportGLB;
+
+/* 2. Universal Wavefront OBJ 3D Model Exporter */
+function exportOBJ(username, year) {
+  const u = username || window.currentUser || currentBrandingUser || "octocat";
+  const y = year || window.currentYear || currentBrandingYear || "2026";
+  showToast(`Compiling detailed 3D Wavefront OBJ model...`);
+
+  const model = getExportableModel(u, y);
+  let output = "";
+
+  if (typeof THREE.OBJExporter !== "undefined") {
+    const exporter = new THREE.OBJExporter();
+    output = exporter.parse(model);
   }
 
-  let stl = `solid github_skyline_${username}_${year}\n`;
-  for (const t of triangles) {
-    stl += `  facet normal ${t.n[0].toFixed(4)} ${t.n[1].toFixed(4)} ${t.n[2].toFixed(4)}\n`;
-    stl += `    outer loop\n`;
-    stl += `      vertex ${t.a[0].toFixed(3)} ${t.a[1].toFixed(3)} ${t.a[2].toFixed(3)}\n`;
-    stl += `      vertex ${t.b[0].toFixed(3)} ${t.b[1].toFixed(3)} ${t.b[2].toFixed(3)}\n`;
-    stl += `      vertex ${t.c[0].toFixed(3)} ${t.c[1].toFixed(3)} ${t.c[2].toFixed(3)}\n`;
-    stl += `    endloop\n`;
-    stl += `  endfacet\n`;
-  }
-  stl += `endsolid github_skyline_${username}_${year}\n`;
-
-  const blob = new Blob([stl], { type: "text/plain" });
+  const header = `# GitSkyline 3D Procedural Architectural Model\n# Developer: @${u} | Year: ${y}\n# Generated with GitSkyline (https://gitskyline.heymahesh.in)\n\n`;
+  const blob = new Blob([header + output], { type: "text/plain" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `github-skyline-${username}-${year}.stl`;
+  a.download = `github-skyline-${u}-${y}.obj`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  showToast(`Exported 3D Model: github-skyline-${username}-${year}.stl`);
+  URL.revokeObjectURL(a.href);
+  showToast(`Downloaded 3D Model: github-skyline-${u}-${y}.obj (${(blob.size / 1024).toFixed(0)} KB)`);
+}
+window.exportOBJ = exportOBJ;
+
+/* 3. 3D Printable STL Model Exporter (Watertight Architecture) */
+function exportSTL(username = "github-user", year = "skyline", binary = true) {
+  const u = username || window.currentUser || currentBrandingUser || "octocat";
+  const y = year || window.currentYear || currentBrandingYear || "2026";
+  showToast(`Compiling 3D Printable STL mesh...`);
+
+  const model = getExportableModel(u, y);
+
+  if (typeof THREE.STLExporter !== "undefined") {
+    const exporter = new THREE.STLExporter();
+    const result = exporter.parse(model, { binary: true });
+    const blob = new Blob([result.buffer], { type: "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `github-skyline-${u}-${y}.stl`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    showToast(`Downloaded 3D Print STL: github-skyline-${u}-${y}.stl (${(blob.size / 1024).toFixed(0)} KB)`);
+    return;
+  }
 }
 window.exportSTL = exportSTL;
 
@@ -1726,17 +2427,140 @@ async function exportSocialCard(username, year) {
 window.exportSocialCard = exportSocialCard;
 
 /* ==========================================================================
-   RENDER LOOP WITH REAL-TIME ENGINE TELEMETRY
+   GRAPHICS QUALITY & PERFORMANCE ENGINE
+   ========================================================================== */
+function applyQualityTier(tier) {
+  currentQuality = tier;
+
+  // 1. Shadows
+  if (tier === "low") {
+    renderer.shadowMap.enabled = false;
+    sun.castShadow = false;
+  } else if (tier === "med") {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(512, 512);
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+  } else {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+  }
+  if (groundPlane) {
+    groundPlane.receiveShadow = (tier !== "low");
+  }
+
+  // 2. Pixel Ratio & Canvas Sizing
+  renderer.setPixelRatio(getTargetPixelRatio(tier));
+  resize();
+
+  // 3. Static Props Visibility
+  if (staticPropsGroup) {
+    staticPropsGroup.visible = (tier !== "low");
+  }
+
+  // 4. Vehicles Density
+  const targetCars = tier === "low" ? 20 : tier === "med" ? 40 : 80;
+  if (carM && cabM) {
+    carM.count = Math.min(targetCars, cars.length);
+    cabM.count = Math.min(targetCars, cars.length);
+    carM.castShadow = (tier === "high");
+  }
+  bikes.forEach((b, i) => {
+    b.mesh.visible = tier === "high" ? true : tier === "med" ? (i < 4) : false;
+  });
+  heavyVehicles.forEach((h, i) => {
+    h.mesh.visible = tier === "high" ? true : tier === "med" ? (i < 2) : false;
+  });
+
+  // 5. Materials & Shaders
+  winMats.forEach((m) => {
+    if (tier === "low") {
+      m.bumpMap = null;
+    }
+  });
+
+  // 6. Trigger Cell Matrix Rebuild with target LOD
+  dirty = true;
+  built.fill(-1);
+}
+
+function setQuality(mode, persist = true) {
+  qualitySetting = mode;
+  if (persist) {
+    try {
+      localStorage.setItem("gitskyline-quality", mode);
+    } catch (_) {}
+  }
+
+  const targetTier = mode === "auto" ? detectHardwareTier() : mode;
+  applyQualityTier(targetTier);
+  updateQualityUI();
+
+  const labels = {
+    auto: `Auto (${targetTier.toUpperCase()} Mode)`,
+    low: "Low Mode",
+    med: "Medium Mode",
+    high: "High Mode",
+  };
+  showToast(`Graphics Quality: ${labels[mode] || mode}`);
+}
+window.setQuality = setQuality;
+
+function cycleQuality() {
+  const modes = ["auto", "low", "med", "high"];
+  const nextIdx = (modes.indexOf(qualitySetting) + 1) % modes.length;
+  setQuality(modes[nextIdx]);
+}
+window.cycleQuality = cycleQuality;
+
+function updateQualityUI() {
+  document.querySelectorAll(".quality-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.quality === qualitySetting);
+  });
+}
+window.updateQualityUI = updateQualityUI;
+
+/* ==========================================================================
+   RENDER LOOP WITH REAL-TIME ENGINE TELEMETRY & ADAPTIVE STABILIZATION
    ========================================================================== */
 let last = performance.now();
 let frameCount = 0, lastFpsTime = performance.now(), currentFps = 60;
+let lowFpsCounter = 0;
+let isRenderingPaused = false;
 const ease = (f) => 1 - Math.pow(1 - f, 3);
 
+// Background tab pause to save CPU & battery
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    isRenderingPaused = true;
+  } else {
+    if (isRenderingPaused) {
+      isRenderingPaused = false;
+      last = performance.now();
+      lastFpsTime = performance.now();
+      frameCount = 0;
+      requestAnimationFrame(frame);
+    }
+  }
+});
+
 function frame(now) {
+  if (isRenderingPaused) return;
+
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
 
-  // FPS Telemetry
+  // FPS Telemetry & Dynamic Stabilization
   frameCount++;
   if (now - lastFpsTime >= 500) {
     currentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
@@ -1744,6 +2568,27 @@ function frame(now) {
     lastFpsTime = now;
     const fpsEl = $("#fpsVal");
     if (fpsEl) fpsEl.textContent = currentFps;
+
+    // Auto-stabilize if framerate drops on low-end systems
+    if (qualitySetting === "auto" && reveal >= W + 2) {
+      if (currentFps < 28) {
+        lowFpsCounter++;
+        if (lowFpsCounter >= 3) {
+          lowFpsCounter = 0;
+          if (currentQuality === "high") {
+            applyQualityTier("med");
+            updateQualityUI();
+            showToast("⚡ Auto-Adjust: Balanced Mode for smoother framerate");
+          } else if (currentQuality === "med") {
+            applyQualityTier("low");
+            updateQualityUI();
+            showToast("⚡ Auto-Adjust: Low Mode for smooth 60 FPS");
+          }
+        }
+      } else if (currentFps >= 55) {
+        lowFpsCounter = Math.max(0, lowFpsCounter - 1);
+      }
+    }
   }
 
   // Cell Rebuild
@@ -1754,6 +2599,7 @@ function frame(now) {
         built[i] = g[i] * 1000 + (real[i] || 0);
       }
     }
+    updateModelBranding(window.currentUser, window.currentYear);
     dirty = false;
   }
 
@@ -1801,22 +2647,33 @@ function frame(now) {
     }
   }
 
-  // Rooftop Helicopter Rotors Animation
-  const rotorSpeed = dt * 26;
-  for (let k = 0; k < activeHelis.length; k++) {
-    const h = activeHelis[k];
-    if (h.rotor) h.rotor.rotation.y += rotorSpeed;
-    if (h.tail) h.tail.rotation.x += rotorSpeed * 1.5;
+  // Rooftop Helicopter Rotors Animation (only when active)
+  if (activeHelis.length > 0) {
+    const rotorSpeed = dt * 26;
+    for (let k = 0; k < activeHelis.length; k++) {
+      const h = activeHelis[k];
+      if (h.rotor) h.rotor.rotation.y += rotorSpeed;
+      if (h.tail) h.tail.rotation.x += rotorSpeed * 1.5;
+    }
   }
 
   stepCars(dt);
-  stepBikes(dt);
-  stepHeavyTraffic(dt);
+  if (currentQuality !== "low") {
+    stepBikes(dt);
+    stepHeavyTraffic(dt);
+  }
 
   // Aviation Beacon Pulsing
-  const beaconPulse = Math.sin(now / 280) > 0.1 ? 3.5 : 0.3;
-  beacon.emissiveIntensity = night ? beaconPulse : 0.6;
+  if (night) {
+    const beaconPulse = Math.sin(now / 280) > 0.1 ? 3.5 : 0.3;
+    beacon.emissiveIntensity = beaconPulse;
+  } else {
+    beacon.emissiveIntensity = 0.6;
+  }
 
   renderer.render(scene, cam);
   requestAnimationFrame(frame);
 }
+
+// Initial UI sync
+updateQualityUI();
