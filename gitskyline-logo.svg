@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" fill="none">
-  <!-- GitSkyline Official Brand Mark — Rising Voxel Skyline -->
+
   <style>
     .base { fill: #30363d; }
     .l1 { fill: #196c2e; }
@@ -15,27 +15,27 @@
     }
   </style>
 
-  <!-- Foundation Baseline -->
+
   <rect class="base" x="2" y="30" width="28" height="2" />
 
-  <!-- Column 1: Low Tower (2 blocks) -->
+
   <rect class="l1" x="3" y="24" width="5" height="5" />
   <rect class="l2" x="3" y="18" width="5" height="5" />
 
-  <!-- Column 2: High Tower (4 blocks) -->
+
   <rect class="l2" x="10" y="24" width="5" height="5" />
   <rect class="l3" x="10" y="18" width="5" height="5" />
   <rect class="l3" x="10" y="12" width="5" height="5" />
   <rect class="l4" x="10" y="6" width="5" height="5" />
 
-  <!-- Column 3: Peak Skyscraper (5 blocks + spire) -->
+
   <rect class="l4" x="18.5" y="1" width="2" height="4" />
   <rect class="l4" x="17" y="6" width="5" height="5" />
   <rect class="l4" x="17" y="12" width="5" height="5" />
   <rect class="l3" x="17" y="18" width="5" height="5" />
   <rect class="l2" x="17" y="24" width="5" height="5" />
 
-  <!-- Column 4: Mid Tower (3 blocks) -->
+
   <rect class="l2" x="24" y="24" width="5" height="5" />
   <rect class="l3" x="24" y="18" width="5" height="5" />
   <rect class="l3" x="24" y="12" width="5" height="5" />

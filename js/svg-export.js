@@ -1,7 +1,3 @@
-/* ==========================================================================
-   GitSkyline — Animated SVG Export & Embed Engine (Advanced Studio)
-   ========================================================================== */
-
 function shade(h, f) {
   if (!h || !h.startsWith("#")) return h || "#000000";
   const n = parseInt(h.slice(1), 16);
@@ -76,7 +72,6 @@ function generateSvgHeader(
   const borderCol = isLight ? "#d0d7de" : "#30363d";
   const yrLabel = yr === "last" ? "Last 12 Months" : yr;
 
-  // Accurately estimate stats text width to fit the rounded pill dynamically with balanced padding
   const statsPlain = `${total.toLocaleString()} Commits • ${active}d Active • Peak ${peak}`;
   let textEstW = 0;
   for (let i = 0; i < statsPlain.length; i++) {
@@ -121,7 +116,6 @@ function svgOut() {
     content = pulseStyle(opts);
   }
 
-  // Calculate statistics for header badge
   const grid = window.g || g;
   const realCounts = window.real || real;
   let totalCommits = 0,
@@ -159,7 +153,6 @@ function svgOut() {
     );
   }
 
-  // Background and Border styling
   const bgFill =
     opts.bgOpt === "transparent"
       ? "none"
@@ -173,7 +166,6 @@ function svgOut() {
   const stroke =
     opts.radiusOpt !== "none" ? `stroke="${borderCol}" stroke-width="1"` : "";
 
-  // Animation timing configuration
   let animCss = "";
   if (opts.speed === "none") {
     animCss =
@@ -203,9 +195,6 @@ ${content.svg}
 </svg>`;
 }
 
-/* ==========================================================================
-   STYLE 1: 3D ISOMETRIC NIGHT CITY
-   ========================================================================== */
 function cityStyle(opts) {
   const P = opts.P;
   const k = 10,
@@ -325,7 +314,7 @@ function cityStyle(opts) {
       defs += `<g id="ca-c${i}${a}">${box(0, 0, sx, sz, 0.04, 0.1, c, 0, pj)}${box(0, 0, sx * 0.5, sz * 0.5, 0.14, 0.06, "#1b2230", 0, pj)}</g>`;
     }),
   );
-  /* world */
+
   const PX = px(W - 1) + S + 5,
     PZ = pz(D - 1) + S + 5;
   let under =
@@ -396,7 +385,6 @@ function cityStyle(opts) {
   vR.forEach((x) => (under += ln(q(x, rz0, 0.04), q(x, rz1, 0.04))));
   hR.forEach((z) => (under += ln(q(rx0, z, 0.04), q(rx1, z, 0.04))));
 
-  // Animated Traffic
   if (opts.hasTraffic) {
     for (let n = 0; n < 40; n++) {
       const vt = n % 3 == 0,
@@ -417,7 +405,6 @@ function cityStyle(opts) {
     }
   }
 
-  /* buildings */
   const grid = window.g || g;
   const realCounts = window.real || real;
   for (let i = 0; i < N; i++) {
@@ -567,9 +554,6 @@ function cityStyle(opts) {
   };
 }
 
-/* ==========================================================================
-   STYLE 2: 2D PULSE MATRIX (HEATMAP)
-   ========================================================================== */
 function pulseStyle(opts) {
   const P = opts.P;
   const p = 14;
@@ -594,12 +578,11 @@ function pulseStyle(opts) {
   ];
   let labelsSvg = `<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" fill="${opts.bgOpt === "light" ? "#57606a" : "#8b949e"}">`;
 
-  // Month headers
   for (let m = 0; m < 12; m++) {
     const colIdx = Math.floor(m * (W / 12));
     labelsSvg += `<text x="${ox + colIdx * p}" y="${oy - 8}">${months[m]}</text>`;
   }
-  // Day headers
+
   labelsSvg += `<text x="14" y="${oy + 1 * p + 8}">Mon</text>`;
   labelsSvg += `<text x="14" y="${oy + 3 * p + 8}">Wed</text>`;
   labelsSvg += `<text x="14" y="${oy + 5 * p + 8}">Fri</text>`;
@@ -628,9 +611,6 @@ function pulseStyle(opts) {
   };
 }
 
-/* ==========================================================================
-   STYLE 3: SKYSCRAPER SKYLINE (2D ARCHITECTURAL SILHOUETTE)
-   ========================================================================== */
 function skylineStyle(opts) {
   const P = opts.P;
   const Wd = 850;
@@ -690,7 +670,6 @@ function skylineStyle(opts) {
 
     towers += `<g class="ca-sk" style="--i:${w};transform-box:fill-box;transform-origin:center bottom;"><rect x="${x}" y="${y}" width="${colW}" height="${h}" rx="2" fill="${towerCol}"/><rect x="${x}" y="${y}" width="${colW}" height="3" fill="${P[3] || "#238636"}" opacity=".8"/>${windows}${spire}</g>`;
 
-    // Subtle water reflection
     reflections += `<rect x="${x}" y="${yBase + 2}" width="${colW}" height="${Math.min(32, h * 0.35)}" fill="${towerCol}" opacity=".15" transform="scale(1, -1) translate(0, ${-(yBase * 2 + 4)})"/>`;
   }
 
@@ -717,9 +696,6 @@ function skylineStyle(opts) {
   };
 }
 
-/* ==========================================================================
-   STYLE 4: CYBER WIREFRAME (NEON HOLOGRAPHIC GRID)
-   ========================================================================== */
 function wireframeStyle(opts) {
   const P = opts.P;
   const k = 10,
@@ -754,7 +730,6 @@ function wireframeStyle(opts) {
     return `<polygon points="${F}" fill="${fillCol}" fill-opacity="0.3" stroke="${strokeCol}" stroke-width="0.8"/><polygon points="${Rr}" fill="${fillCol}" fill-opacity="0.2" stroke="${strokeCol}" stroke-width="0.8"/><polygon points="${T}" fill="${P[4] || "#39d353"}" fill-opacity="0.5" stroke="${P[4] || "#39d353"}" stroke-width="1"/>`;
   };
 
-  // Base Grid Lines
   let gridSvg = `<g stroke="${P[1] || "#006d32"}" stroke-width="0.6" opacity="0.4">`;
   for (let w = 0; w <= W; w += 4) {
     const x = X0 + px(w);
@@ -810,9 +785,6 @@ function wireframeStyle(opts) {
   };
 }
 
-/* ==========================================================================
-   REFRESH, TAB CYCLING & EXPORT
-   ========================================================================== */
 let svgT;
 function refreshSvg() {
   clearTimeout(svgT);
@@ -822,18 +794,29 @@ function refreshSvg() {
 let currentTab = "md";
 window.currentTab = currentTab;
 function drawSvg() {
-  const v = svgOut();
   const pv = $("#pv");
+  if (!allYearsData) {
+    if (pv)
+      pv.textContent =
+        "Sync a GitHub username to preview its contribution skyline.";
+    updateExportCode();
+    return;
+  }
+  const v = svgOut();
   if (pv) pv.innerHTML = v;
   updateExportCode();
 }
 
 function updateExportCode() {
-  const v = svgOut();
   const codeBox = $("#svgsrc");
   if (!codeBox) return;
-  const user = currentUser || "octocat";
-  const yr = currentYear || "2026";
+  if (!allYearsData) {
+    codeBox.value = "Sync a GitHub username to generate embed code.";
+    return;
+  }
+  const v = svgOut();
+  const user = currentUser;
+  const yr = currentYear;
   const fname = `gitskyline-${user}-${yr}.svg`;
   const tab = window.currentTab || currentTab || "md";
 
@@ -849,6 +832,10 @@ function updateExportCode() {
 }
 
 async function copyRawSvg() {
+  if (!allYearsData) {
+    showToast("Sync a profile to generate an SVG.");
+    return;
+  }
   const svg = svgOut();
   try {
     await navigator.clipboard.writeText(svg);
@@ -864,12 +851,16 @@ async function copyRawSvg() {
 }
 
 function downloadSvg() {
+  if (!allYearsData) {
+    showToast("Sync a profile to generate an SVG.");
+    return;
+  }
   const svg = svgOut();
   const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const user = currentUser || "octocat";
-  const yr = currentYear || "2026";
+  const user = currentUser;
+  const yr = currentYear;
   a.href = url;
   a.download = `gitskyline-${user}-${yr}.svg`;
   document.body.appendChild(a);

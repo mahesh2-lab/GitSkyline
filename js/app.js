@@ -1,8 +1,3 @@
-/* ==========================================================================
-   GitSkyline — Main App Controller & Event Listeners
-   Clean Architecture: Theme Engine (Light & Dark), Zero Audio SFX
-   ========================================================================== */
-
 function copyShareLink() {
   const user = currentUser;
   if (!user) {
@@ -13,20 +8,20 @@ function copyShareLink() {
   const year = currentYear || "2026";
   const url = `${window.location.origin}${window.location.pathname}?user=${encodeURIComponent(user)}&year=${encodeURIComponent(year)}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      showToast(`Copied shareable link: ${url}`);
-    }).catch(() => {
-      showToast(`Share URL: ${url}`);
-    });
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        showToast(`Copied shareable link: ${url}`);
+      })
+      .catch(() => {
+        showToast(`Share URL: ${url}`);
+      });
   } else {
     showToast(`Share URL: ${url}`);
   }
 }
 window.copyShareLink = copyShareLink;
 
-/* ==========================================================================
-   PROFESSIONAL THEME MANAGEMENT ENGINE (GitHub Dark & Light)
-   ========================================================================== */
 function applyThemeUI(theme) {
   const isLight = theme === "light";
   document.documentElement.setAttribute("data-theme", theme);
@@ -36,16 +31,20 @@ function applyThemeUI(theme) {
 
   const themeBtn = $("#themeBtn");
   if (themeBtn) {
-    themeBtn.setAttribute("title", isLight ? "Switch to Dark Mode (T)" : "Switch to Light Mode (T)");
-    themeBtn.setAttribute("aria-label", isLight ? "Switch to Dark Mode" : "Switch to Light Mode");
+    themeBtn.setAttribute(
+      "title",
+      isLight ? "Switch to Dark Mode (T)" : "Switch to Light Mode (T)",
+    );
+    themeBtn.setAttribute(
+      "aria-label",
+      isLight ? "Switch to Dark Mode" : "Switch to Light Mode",
+    );
 
     const icon = $("#themeBtnIcon");
     if (icon) {
       if (isLight) {
-        // Crescent moon icon for switching to dark
         icon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
       } else {
-        // Sun icon for switching to light
         icon.innerHTML = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>`;
       }
     }
@@ -55,17 +54,14 @@ function applyThemeUI(theme) {
     }
   }
 
-  // Synchronize 3D Atmosphere & Lighting with Theme
   if (window.applyTime) {
     applyTime();
   }
 
-  // Redraw 2D Contribution Matrix with Active Theme Palette
   if (window.drawEd) {
     drawEd();
   }
 
-  // Refresh SVG preview if available
   if (window.refreshSvg) {
     refreshSvg();
   }
@@ -75,7 +71,7 @@ window.applyThemeUI = applyThemeUI;
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") || "dark";
   const next = current === "dark" ? "light" : "dark";
-  night = (next === "dark");
+  night = next === "dark";
   applyThemeUI(next);
   showToast(`Theme: ${next === "dark" ? "GitHub Dark" : "GitHub Light"}`);
 }
@@ -89,7 +85,13 @@ function positionSiteTourCard() {
   const card = $("#siteTourCard");
   const rect = siteTourTarget.getBoundingClientRect();
   const cardRect = card.getBoundingClientRect();
-  const left = Math.max(16, Math.min(innerWidth - cardRect.width - 16, rect.left + rect.width / 2 - cardRect.width / 2));
+  const left = Math.max(
+    16,
+    Math.min(
+      innerWidth - cardRect.width - 16,
+      rect.left + rect.width / 2 - cardRect.width / 2,
+    ),
+  );
   const below = rect.bottom + cardRect.height + 20 <= innerHeight;
   const top = below
     ? rect.bottom + 12
@@ -97,7 +99,10 @@ function positionSiteTourCard() {
   card.style.left = `${left}px`;
   card.style.top = `${top}px`;
   card.dataset.placement = below ? "below" : "above";
-  card.style.setProperty("--tour-arrow-left", `${Math.max(16, Math.min(cardRect.width - 16, rect.left + rect.width / 2 - left))}px`);
+  card.style.setProperty(
+    "--tour-arrow-left",
+    `${Math.max(16, Math.min(cardRect.width - 16, rect.left + rect.width / 2 - left))}px`,
+  );
 }
 
 function showSiteTour() {
@@ -105,11 +110,17 @@ function showSiteTour() {
   siteTourTarget = $("#uname");
   if (!siteTourTarget) return closeSiteTour();
 
-  siteTourTarget.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-  siteTourHighlight = siteTourTarget.closest(".dev-search-bar") || siteTourTarget;
+  siteTourTarget.scrollIntoView({
+    behavior: "smooth",
+    block: "center",
+    inline: "nearest",
+  });
+  siteTourHighlight =
+    siteTourTarget.closest(".dev-search-bar") || siteTourTarget;
   siteTourHighlight.classList.add("site-tour-highlight");
   $("#siteTourTitle").textContent = "Enter a GitHub username";
-  $("#siteTourText").textContent = "Type a username here, then select Sync to load its contribution skyline.";
+  $("#siteTourText").textContent =
+    "Type a username here, then select Sync to load its contribution skyline.";
   requestAnimationFrame(positionSiteTourCard);
   setTimeout(positionSiteTourCard, 350);
 }
@@ -159,39 +170,42 @@ function init() {
   });
   window.addEventListener("resize", positionSiteTourCard);
 
-  /* Real-Time Live 3D Model Plaque Username Preview */
-  const unameInput = $("#uname");
-  if (unameInput) {
-    unameInput.addEventListener("input", (e) => {
-      const val = e.target.value.trim().replace(/^@/, "");
-      if (val) {
-        window.currentUser = val;
-        currentUser = val;
-        if (window.updateModelBranding) {
-          window.updateModelBranding(val, window.currentYear || "2026");
-        }
-      }
-    });
+  const mobileControls = $("#mobileControls");
+  if (mobileControls) {
+    const compactLayout = window.matchMedia("(max-width: 768px)");
+    const updateControlsLayout = () => {
+      mobileControls.open = !compactLayout.matches;
+    };
+    updateControlsLayout();
+    if (compactLayout.addEventListener) {
+      compactLayout.addEventListener("change", updateControlsLayout);
+    } else {
+      compactLayout.addListener(updateControlsLayout);
+    }
   }
 
-  /* Year Archives Tab Delegation */
   const yearTabs = $("#yearTabs");
   if (yearTabs) {
     yearTabs.onclick = (e) => {
       const btn = e.target.closest(".year-tab-btn");
       if (btn && btn.dataset.year) {
         setYear(btn.dataset.year);
-        showToast(`Viewing: ${btn.dataset.year === "last" ? "Last 12 Months" : btn.dataset.year}`);
+        showToast(
+          `Viewing: ${btn.dataset.year === "last" ? "Last 12 Months" : btn.dataset.year}`,
+        );
       }
     };
   }
 
-  /* Quick Actions: 3D Model Download, Social Card & Share Link */
   function openDownloadModal() {
     const modal = $("#downloadModal");
     if (!modal) return;
-    const user = currentUser || window.currentUser || "octocat";
-    const yr = currentYear || window.currentYear || "2026";
+    if (!allYearsData) {
+      showToast("Sync a profile before exporting.");
+      return;
+    }
+    const user = currentUser || window.currentUser;
+    const yr = currentYear || window.currentYear;
     const subtitle = $("#downloadModalSubtitle");
     if (subtitle) {
       subtitle.textContent = `@${user} • ${yr} Skyline Archive`;
@@ -237,7 +251,10 @@ function init() {
   if (dlGlbBtn) {
     dlGlbBtn.onclick = () => {
       if (window.exportGLB) {
-        exportGLB(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+        exportGLB(
+          currentUser || window.currentUser || "octocat",
+          currentYear || window.currentYear || "2026",
+        );
       }
       $("#downloadModal")?.close();
     };
@@ -246,7 +263,10 @@ function init() {
   const dlStlBtn = $("#dlStlBtn");
   if (dlStlBtn) {
     dlStlBtn.onclick = () => {
-      exportSTL(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      exportSTL(
+        currentUser || window.currentUser || "octocat",
+        currentYear || window.currentYear || "2026",
+      );
       $("#downloadModal")?.close();
     };
   }
@@ -255,7 +275,10 @@ function init() {
   if (dlObjBtn) {
     dlObjBtn.onclick = () => {
       if (window.exportOBJ) {
-        exportOBJ(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+        exportOBJ(
+          currentUser || window.currentUser || "octocat",
+          currentYear || window.currentYear || "2026",
+        );
       }
       $("#downloadModal")?.close();
     };
@@ -265,7 +288,10 @@ function init() {
   if (dlPngBtn) {
     dlPngBtn.onclick = () => {
       if (window.takeSnapshot) {
-        takeSnapshot(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+        takeSnapshot(
+          currentUser || window.currentUser || "octocat",
+          currentYear || window.currentYear || "2026",
+        );
       }
       $("#downloadModal")?.close();
     };
@@ -274,7 +300,14 @@ function init() {
   const btnCard = $("#exportCardBtn");
   if (btnCard) {
     btnCard.onclick = () => {
-      exportSocialCard(currentUser || window.currentUser || "octocat", currentYear || window.currentYear || "2026");
+      if (!allYearsData) {
+        showToast("Sync a profile before exporting.");
+        return;
+      }
+      exportSocialCard(
+        currentUser || window.currentUser,
+        currentYear || window.currentYear,
+      );
     };
   }
 
@@ -285,7 +318,6 @@ function init() {
     };
   }
 
-  /* Camera HUD Buttons */
   const camIso = $("#camIso");
   if (camIso) camIso.onclick = () => setCameraPreset("iso");
   const camTop = $("#camTop");
@@ -295,7 +327,6 @@ function init() {
   const camTour = $("#camTour");
   if (camTour) camTour.onclick = () => setCameraPreset("tour");
 
-  /* Architectural Zoning Filters */
   const zoningBar = $("#zoningFilters");
   if (zoningBar) {
     zoningBar.onclick = (e) => {
@@ -306,21 +337,19 @@ function init() {
           all: "Showing all city plots",
           megatowers: "Filtered: Megatowers (10+ commits)",
           weekend: "Filtered: Weekend coding hacks",
-          streak: "Filtered: Longest continuous coding streak"
+          streak: "Filtered: Longest continuous coding streak",
         };
         showToast(labels[chip.dataset.filter] || "Filter updated");
       }
     };
   }
 
-  /* Skyline Height Elevation Buttons */
   document.querySelectorAll(".height-btn").forEach((btn) => {
     btn.onclick = () => {
       if (btn.dataset.scale) setHeightScale(btn.dataset.scale);
     };
   });
 
-  /* 3D Graphics Quality & Performance Buttons */
   document.querySelectorAll(".quality-btn").forEach((btn) => {
     btn.onclick = () => {
       if (btn.dataset.quality && window.setQuality) {
@@ -329,7 +358,6 @@ function init() {
     };
   });
 
-  /* Popular Profiles Showcase Chips */
   document.querySelectorAll(".showcase-chip").forEach((chip) => {
     chip.onclick = () => {
       const u = chip.dataset.user;
@@ -342,16 +370,15 @@ function init() {
   });
 
   const orbitBtn = $("#orbitBtn");
-  const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReducedMotion) {
-    orbit = false;
-    if (orbitBtn) {
-      orbitBtn.classList.remove("active");
-      orbitBtn.setAttribute("aria-pressed", "false");
-    }
-  }
   if (orbitBtn) {
     orbitBtn.onclick = () => {
+      if (
+        !orbit &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        showToast("Auto-Orbit is disabled while reduced motion is enabled.");
+        return;
+      }
       orbit = !orbit;
       orbitBtn.setAttribute("aria-pressed", orbit);
       orbitBtn.classList.toggle("active", orbit);
@@ -371,6 +398,10 @@ function init() {
   const replayBtn = $("#replayBtn");
   if (replayBtn) {
     replayBtn.onclick = () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        showToast("Replay is disabled while reduced motion is enabled.");
+        return;
+      }
       reveal = 0;
       showToast("Replaying city growth wave...");
     };
@@ -381,13 +412,11 @@ function init() {
   const fsBtn = $("#fsBtn");
   if (fsBtn) fsBtn.onclick = toggleFullscreen;
 
-  /* Theme Toggle Button */
   const themeBtn = $("#themeBtn");
   if (themeBtn) {
     themeBtn.onclick = toggleTheme;
   }
 
-  /* README SVG Studio Controls & Tabs */
   [
     "#svgStyle",
     "#svgPal",
@@ -417,6 +446,10 @@ function init() {
   const cpSvgBtn = $("#cpsvg");
   if (cpSvgBtn) {
     cpSvgBtn.onclick = async () => {
+      if (!allYearsData) {
+        showToast("Sync a profile to generate embed code.");
+        return;
+      }
       try {
         await navigator.clipboard.writeText($("#svgsrc").value);
         showToast("Copied embed snippet to clipboard!");
@@ -435,7 +468,6 @@ function init() {
   const dlSvgBtn = $("#downloadSvgBtn");
   if (dlSvgBtn) dlSvgBtn.onclick = downloadSvg;
 
-  /* Shortcuts Modal */
   const modal = $("#shortcutsModal");
   const helpBtn = $("#helpBtn");
   const closeBtn = $("#closeModal");
@@ -447,25 +479,50 @@ function init() {
     };
   }
 
-  /* Global Keyboard Shortcuts */
   window.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea")) return;
+    if (e.target.matches("input, textarea, select, [contenteditable=true]"))
+      return;
+
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const focusedTab = e.target.closest(".year-tab-btn");
+      if (!focusedTab) return;
+
+      const tabs = Array.from(document.querySelectorAll(".year-tab-btn"));
+      const idx = tabs.indexOf(focusedTab);
+      if (idx < 0 || !tabs.length) return;
+      const nextIdx =
+        e.key === "ArrowRight"
+          ? (idx + 1) % tabs.length
+          : (idx - 1 + tabs.length) % tabs.length;
+      e.preventDefault();
+      tabs[nextIdx].focus();
+      tabs[nextIdx].click();
+      return;
+    }
+
+    if (e.target.closest("button, a, [role=button]")) return;
 
     if (e.code === "Space") {
       e.preventDefault();
-      const b = $("#orbitBtn"); if (b) b.click();
+      const b = $("#orbitBtn");
+      if (b) b.click();
     } else if (e.key === "t" || e.key === "T") {
       toggleTheme();
     } else if (e.key === "1") {
-      const b = $("#camIso"); if (b) b.click();
+      const b = $("#camIso");
+      if (b) b.click();
     } else if (e.key === "2") {
-      const b = $("#camTop"); if (b) b.click();
+      const b = $("#camTop");
+      if (b) b.click();
     } else if (e.key === "3") {
-      const b = $("#camStreet"); if (b) b.click();
+      const b = $("#camStreet");
+      if (b) b.click();
     } else if (e.key === "d" || e.key === "D") {
-      const b = $("#todBtn"); if (b) b.click();
+      const b = $("#todBtn");
+      if (b) b.click();
     } else if (e.key === "r" || e.key === "R") {
-      const b = $("#replayBtn"); if (b) b.click();
+      const b = $("#replayBtn");
+      if (b) b.click();
     } else if (e.key === "s" || e.key === "S") {
       takeSnapshot();
     } else if (e.key === "f" || e.key === "F") {
@@ -474,16 +531,6 @@ function init() {
       openDownloadModal();
     } else if (e.key === "q" || e.key === "Q") {
       if (window.cycleQuality) cycleQuality();
-    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      // Cycle through available year tabs
-      const tabs = Array.from(document.querySelectorAll(".year-tab-btn"));
-      if (!tabs.length) return;
-      const idx = tabs.findIndex((t) => t.classList.contains("active"));
-      const nextIdx =
-        e.key === "ArrowRight"
-          ? (idx + 1) % tabs.length
-          : (idx - 1 + tabs.length) % tabs.length;
-      tabs[nextIdx].click();
     } else if (e.key === "?") {
       if (modal) modal.showModal();
     }
@@ -492,15 +539,16 @@ function init() {
   renderMonthLabels();
 }
 
-/* Application Boot */
 init();
 
-// Restore saved theme or default to dark
 let savedTheme = "dark";
 try {
-  savedTheme = localStorage.getItem("gitskyline-theme") || localStorage.getItem("atlas-theme") || "dark";
+  savedTheme =
+    localStorage.getItem("gitskyline-theme") ||
+    localStorage.getItem("atlas-theme") ||
+    "dark";
 } catch (_) {}
-night = (savedTheme === "dark");
+night = savedTheme === "dark";
 applyThemeUI(savedTheme);
 
 changed();
@@ -510,18 +558,5 @@ requestAnimationFrame((t) => {
   frame(t);
 });
 
-// Load a profile only when the URL names one; otherwise prompt for input.
 const urlUser = new URLSearchParams(window.location.search).get("user");
 if (urlUser && urlUser.trim()) doFetchUser(urlUser);
-else $("#uname").focus();
-
-let hasSeenTour = false;
-try {
-  hasSeenTour = localStorage.getItem("gitskyline-tour-seen") === "1";
-} catch (_) {}
-if (!hasSeenTour) {
-  try {
-    localStorage.setItem("gitskyline-tour-seen", "1");
-  } catch (_) {}
-  setTimeout(startSiteTour, 700);
-}

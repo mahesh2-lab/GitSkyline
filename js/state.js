@@ -1,8 +1,3 @@
-/* ==========================================================================
-   GitSkyline — Application State & Data Generators
-   ========================================================================== */
-
-// Matrix Data: 371 cells (53 weeks × 7 days)
 let g = new Array(N).fill(0);
 let real = new Array(N).fill(null);
 window.g = g;
@@ -13,15 +8,13 @@ let reveal = W + 2;
 let orbit = true;
 let dirty = true;
 
-// Active Profile & Year State
-let currentUser = "octocat";
-let currentYear = "2026";
+let currentUser = "";
+let currentYear = "";
 window.currentUser = currentUser;
 window.currentYear = currentYear;
 let allYearsData = null;
 let userProfile = null;
 
-// Date calculations
 let today = new Date();
 today.setHours(0, 0, 0, 0);
 let start = new Date(today);
@@ -33,7 +26,6 @@ const dateOf = (i) => {
   return d;
 };
 
-// Seeded pseudorandom generator
 function rng(a) {
   return () => {
     a |= 0;
@@ -44,7 +36,6 @@ function rng(a) {
   };
 }
 
-// Actual contribution count or estimation based on level
 function cnt(i) {
   return real[i] != null ? real[i] : CNT[g[i]];
 }
@@ -56,8 +47,45 @@ window.activeFilter = activeFilter;
 window.heightScale = heightScale;
 window.longestStreakRange = longestStreakRange;
 
-// Calculate Metrics & Telemetry
 function stats() {
+  if (!allYearsData || !Array.isArray(allYearsData.contributions)) {
+    const emptyStats = {
+      statCommits: "—",
+      statActive: "—",
+      statStreak: "—",
+      statPeak: "—",
+      statHeight: "—",
+      statDensity: "—",
+      statYoy: "—",
+      statPeakDay: "—",
+      statPeakMonth: "—",
+      statWeekendSplit: "—",
+      blocksVal: "—",
+      hlStreak: "—",
+      hlStreakSub: "No profile loaded",
+      hlVelocity: "—",
+      hlPeakDay: "—",
+      hlPeakDate: "—",
+      hlConsistency: "—",
+      hlConsistencySub: "—",
+      activeYearBadge: "No profile loaded",
+      heatmapInsights: "Sync a GitHub username to load contribution stats.",
+      cellStatus: "Sync a GitHub username to inspect contribution details.",
+      monthlyPeakBadge: "No contribution data",
+    };
+    for (const [id, value] of Object.entries(emptyStats)) {
+      const el = $(`#${id}`);
+      if (el) el.textContent = value;
+    }
+
+    const tabs = $("#yearTabs");
+    if (tabs) tabs.textContent = "Sync a username to load years.";
+    const monthlyBars = $("#monthlyBarsTrack");
+    if (monthlyBars) monthlyBars.replaceChildren();
+    window.activeMonthTotals = null;
+    return;
+  }
+
   let tot = 0,
     act = 0,
     best = 0,
@@ -121,8 +149,15 @@ function stats() {
   const blocksEl = $("#blocksVal");
   if (blocksEl) blocksEl.textContent = act;
 
-  // Additional Real Developer Metrics
-  const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const DAY_NAMES = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
   let maxDayIdx = 0;
   for (let d = 1; d < 7; d++) {
     if (dayTotals[d] > dayTotals[maxDayIdx]) maxDayIdx = d;
@@ -132,7 +167,20 @@ function stats() {
     statPeakDay.textContent = `${DAY_NAMES[maxDayIdx]} (${dayTotals[maxDayIdx].toLocaleString()})`;
   }
 
-  const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTH_NAMES = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   let maxMonthIdx = 0;
   for (let m = 1; m < 12; m++) {
     if (monthTotals[m] > monthTotals[maxMonthIdx]) maxMonthIdx = m;
@@ -151,7 +199,6 @@ function stats() {
 
   window.activeMonthTotals = monthTotals;
 
-  // Find Best Single Day
   let maxSingleDay = 0;
   let maxSingleDayIdx = -1;
   for (let i = 0; i < N; i++) {
@@ -162,7 +209,6 @@ function stats() {
     }
   }
 
-  // Update Year Velocity & Highlights Ribbon in Box 2
   const hlStreak = $("#hlStreak");
   if (hlStreak) hlStreak.textContent = `${best} Days`;
   const hlStreakSub = $("#hlStreakSub");
@@ -185,7 +231,8 @@ function stats() {
   }
 
   const hlPeakDay = $("#hlPeakDay");
-  if (hlPeakDay) hlPeakDay.textContent = `${maxSingleDay.toLocaleString()} Commits`;
+  if (hlPeakDay)
+    hlPeakDay.textContent = `${maxSingleDay.toLocaleString()} Commits`;
   const hlPeakDate = $("#hlPeakDate");
   if (hlPeakDate) {
     if (maxSingleDayIdx >= 0) {
@@ -199,22 +246,27 @@ function stats() {
   const hlConsistency = $("#hlConsistency");
   if (hlConsistency) hlConsistency.textContent = `${density}%`;
   const hlConsistencySub = $("#hlConsistencySub");
-  if (hlConsistencySub) hlConsistencySub.textContent = `${act} of ${N} days active`;
+  if (hlConsistencySub)
+    hlConsistencySub.textContent = `${act} of ${N} days active`;
 
-  // Render 12-Month Contribution Distribution Bar
   renderMonthlyDistribution(monthTotals);
 
-  // YoY Delta Calculation
   const statYoy = $("#statYoy");
   if (statYoy) {
-    if (allYearsData && allYearsData.total && currentYear && currentYear !== "last") {
+    if (
+      allYearsData &&
+      allYearsData.total &&
+      currentYear &&
+      currentYear !== "last"
+    ) {
       const prevYr = String(+currentYear - 1);
       if (allYearsData.total[prevYr] != null) {
         const prevTot = allYearsData.total[prevYr];
         const diff = tot - prevTot;
         const pct = prevTot > 0 ? Math.round((diff / prevTot) * 1000) / 10 : 0;
         const sign = diff >= 0 ? "+" : "";
-        const deltaColor = diff >= 0 ? "var(--color-accent-fg)" : "var(--color-danger-fg)";
+        const deltaColor =
+          diff >= 0 ? "var(--color-accent-fg)" : "var(--color-danger-fg)";
         statYoy.innerHTML = `<span style="color:${deltaColor};font-weight:600;">${sign}${diff.toLocaleString()} (${sign}${pct}%)</span> <span style="font-size:10px;color:var(--color-fg-muted);">vs ${prevYr}</span>`;
       } else {
         statYoy.textContent = "First Recorded Year";
@@ -228,7 +280,20 @@ function stats() {
 function renderMonthlyDistribution(totals) {
   const track = $("#monthlyBarsTrack");
   if (!track) return;
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   const mTotals = totals || window.activeMonthTotals || new Array(12).fill(0);
   const maxMonth = Math.max(1, ...mTotals);
 
@@ -301,7 +366,6 @@ function isCellInFilter(i) {
 }
 window.isCellInFilter = isCellInFilter;
 
-// Trigger re-render across 3D city, 2D matrix, stats, SVG
 function changed() {
   dirty = true;
   if (window.refreshSvg) refreshSvg();
@@ -310,7 +374,6 @@ function changed() {
   stats();
 }
 
-// Procedural Demo Contributions Synthesizer for Demo Profiles
 function generateDemoContributions() {
   const contributions = [];
   const r = rng(777);
@@ -336,12 +399,13 @@ function generateDemoContributions() {
         const day = i % D;
         const distCenter = Math.abs(w - 26) / 26;
         const isWeekend = day === 0 || day === 6;
-        const activeProb = (isWeekend ? 0.38 : 0.76) * (1.1 - distCenter * 0.35);
+        const activeProb =
+          (isWeekend ? 0.38 : 0.76) * (1.1 - distCenter * 0.35);
 
         let count = 0;
         let level = 0;
         if (r() < activeProb) {
-          const mult = distCenter < 0.2 ? 4.2 : (distCenter < 0.45 ? 2.5 : 1.2);
+          const mult = distCenter < 0.2 ? 4.2 : distCenter < 0.45 ? 2.5 : 1.2;
           count = Math.max(1, Math.round((1 + r() * 5.5) * mult));
           level = count >= 16 ? 4 : count >= 10 ? 3 : count >= 4 ? 2 : 1;
           yrCount += count;
@@ -355,7 +419,6 @@ function generateDemoContributions() {
 }
 window.generateDemoContributions = generateDemoContributions;
 
-// Switch Active Contribution Year (2026, 2025, 2024... or 'last')
 function setYear(year) {
   currentYear = String(year);
   window.currentYear = currentYear;
@@ -398,7 +461,12 @@ function setYear(year) {
 
     if (entry && inScope) {
       const c = entry.count || 0;
-      const l = entry.level != null ? entry.level : (c > 0 ? Math.min(4, Math.ceil(c / 4)) : 0);
+      const l =
+        entry.level != null
+          ? entry.level
+          : c > 0
+            ? Math.min(4, Math.ceil(c / 4))
+            : 0;
       nr[i] = c;
       ng[i] = l;
       yearTotal += c;
@@ -406,7 +474,10 @@ function setYear(year) {
       if (c > peakDay.count) {
         peakDay = {
           count: c,
-          date: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          date: d.toLocaleDateString(undefined, {
+            month: "short",
+            day: "numeric",
+          }),
         };
       }
     } else {
@@ -419,11 +490,11 @@ function setYear(year) {
   real = nr;
   window.g = g;
   window.real = real;
+  if (window.resetHeatmapSelection) window.resetHeatmapSelection();
   changed();
   reveal = 0;
   if (window.renderMonthLabels) renderMonthLabels();
 
-  // Update Year badge and Summary
   const badge = $("#activeYearBadge");
   if (badge) {
     const yrLabel = year === "last" ? "Last 12 Months" : year;
@@ -445,16 +516,18 @@ function setYear(year) {
     msg.innerHTML = "";
   }
 
-  // Update active class on year buttons
   document.querySelectorAll(".year-tab-btn").forEach((btn) => {
     const active = btn.dataset.year === String(year);
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", active);
   });
 
-  // Synchronize 3D Model Branding Plaque with selected year and commits
   if (window.updateModelBranding) {
-    window.updateModelBranding(currentUser || window.currentUser || "octocat", year, yearTotal);
+    window.updateModelBranding(
+      currentUser || window.currentUser,
+      year,
+      yearTotal,
+    );
   }
 }
 window.setYear = setYear;

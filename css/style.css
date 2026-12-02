@@ -1,12 +1,9 @@
-/* ==========================================================================
-   GitHub Primer Design System — GitSkyline
-   Strict Constraints: Zero Round Borders, Zero Blue Colors, Zero Gradients
-   Authentic GitHub Dark Palette & Monospace Typography
-   ========================================================================== */
+
+
 
 :root,
 [data-theme="dark"] {
-  /* GitHub Dark Theme Palette */
+
   --color-canvas-default: #0d1117;
   --color-canvas-subtle: #010409;
   --color-canvas-inset: #010409;
@@ -21,16 +18,16 @@
   --color-fg-subtle: #6e7681;
   --color-fg-on-emphasis: #ffffff;
 
-  /* GitHub Green (Primer Success & Actions) */
+
   --color-primer-green: #238636;
-  --color-primer-green-hover: #2ea043;
+  --color-primer-green-hover: #1a7f37;
   --color-primer-green-active: #29903b;
   --color-primer-green-border: rgba(240, 246, 252, 0.1);
 
   --color-accent-fg: #3fb950;
   --color-accent-emphasis: #238636;
 
-  /* Contribution Graph Green Scale */
+
   --gh-l0: #161b22;
   --gh-l0-border: #30363d;
   --gh-l1: #0e4429;
@@ -81,7 +78,7 @@
   --acc: #238636;
   --acc-glow: transparent;
 
-  /* Typography */
+
   --font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica,
     Arial, sans-serif;
@@ -89,7 +86,7 @@
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
     monospace;
 
-  /* Minimal Border Radii (GitHub Primer Style) */
+
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius: 6px;
@@ -99,7 +96,7 @@
 }
 
 [data-theme="light"] {
-  /* GitHub Light Theme Palette (Official Primer) */
+
   --color-canvas-default: #ffffff;
   --color-canvas-subtle: #f6f8fa;
   --color-canvas-inset: #f6f8fa;
@@ -114,7 +111,7 @@
   --color-fg-subtle: #8c959f;
   --color-fg-on-emphasis: #ffffff;
 
-  /* GitHub Light Green Accent */
+
   --color-primer-green: #1f883d;
   --color-primer-green-hover: #1a7f37;
   --color-primer-green-active: #156c2d;
@@ -123,7 +120,7 @@
   --color-accent-fg: #1a7f37;
   --color-accent-emphasis: #1f883d;
 
-  /* Light Contribution Green Scale (Official GitHub Light Graph) */
+
   --gh-l0: #ebedf0;
   --gh-l0-border: #d0d7de;
   --gh-l1: #9be9a8;
@@ -174,7 +171,7 @@
   --acc: #1f883d;
   --acc-glow: transparent;
 
-  /* Typography */
+
   --font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica,
     Arial, sans-serif;
@@ -182,7 +179,7 @@
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
     monospace;
 
-  /* Minimal Border Radii (GitHub Primer Style) */
+
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius: 6px;
@@ -191,7 +188,7 @@
   --radius-full: 9999px;
 }
 
-/* Global Reset & Box Sizing */
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -212,14 +209,14 @@ body {
   margin: 0;
   padding: 0;
   background-color: var(--color-canvas-default);
-  background-image: none; /* STRICT NO GRADIENTS */
+  background-image: none;
   color: var(--color-fg-default);
   min-height: 100vh;
   overflow-x: hidden;
   max-width: 100vw;
 }
 
-/* Custom Sharp Scrollbar */
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -242,9 +239,8 @@ body {
   color: #ffffff;
 }
 
-/* ==========================================================================
-   GITHUB TOOL HEADER BAR
-   ========================================================================== */
+
+
 .gh-header {
   background-color: var(--color-canvas-overlay);
   border-bottom: 1px solid var(--color-border-default);
@@ -318,9 +314,8 @@ body {
   flex-wrap: wrap;
 }
 
-/* ==========================================================================
-   GITHUB BUTTON SYSTEM (Clean, Solid, Minimal Rounded Edges)
-   ========================================================================== */
+
+
 .btn {
   background-color: var(--color-btn-bg);
   color: var(--color-fg-default);
@@ -393,9 +388,8 @@ body {
   margin-left: -1px;
 }
 
-/* ==========================================================================
-   GITHUB BOX COMPONENT (.Box layout for all modules)
-   ========================================================================== */
+
+
 .Box {
   background-color: var(--color-canvas-default);
   border: 1px solid var(--color-border-default);
@@ -430,9 +424,8 @@ body {
   padding: 16px;
 }
 
-/* ==========================================================================
-   WORKBENCH GRID LAYOUT (Synchronized Height Rows)
-   ========================================================================== */
+
+
 .gh-workbench {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
@@ -473,15 +466,23 @@ body {
 
 @media (max-width: 1080px) {
   .gh-workbench {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .workbench-left,
   .workbench-right {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-width: 0;
-    max-width: 100%;
+    display: contents;
+  }
+  .box-sync {
+    order: 0;
+  }
+  .box-viewport {
+    order: 1;
+  }
+  .box-heatmap {
+    order: 2;
+  }
+  .box-telemetry {
+    order: 3;
   }
 }
 
@@ -527,6 +528,24 @@ body {
     align-items: flex-start;
     gap: 6px;
   }
+  .hud-bottom > div {
+    width: 100%;
+    min-width: 0;
+  }
+  .hud-bottom > div:last-child {
+    flex-wrap: wrap;
+  }
+  .dev-search-btn,
+  .year-tab-btn,
+  .tour-start-btn {
+    min-height: 44px;
+  }
+  .dev-search-btn {
+    padding-block: 10px;
+  }
+  .year-tab-btn {
+    padding: 8px 10px;
+  }
   .heatmap-toolbar {
     flex-direction: column;
     align-items: flex-start;
@@ -569,6 +588,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
 }
 
 .gh-workbench .Box-body {
@@ -577,7 +597,7 @@ body {
   flex-direction: column;
 }
 
-/* Row 1: 3D Viewport Synchronized with GitHub Activity Box */
+
 .box-viewport {
   min-height: 520px;
   border-radius: var(--radius);
@@ -598,7 +618,7 @@ body {
   overflow: hidden;
 }
 
-/* Row 2: Annual Contribution Heatmap Synchronized with Telemetry Box */
+
 .box-heatmap .matrix-container {
   flex: 1;
   display: flex;
@@ -606,7 +626,7 @@ body {
   gap: 10px;
 }
 
-/* Year Velocity & Highlights Ribbon */
+
 .heatmap-highlights-strip {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -648,7 +668,7 @@ body {
   color: var(--color-fg-subtle);
 }
 
-/* 12-Month Contribution Distribution Bar */
+
 .monthly-distribution-panel {
   background-color: var(--color-canvas-subtle);
   border: 1px solid var(--color-border-default);
@@ -738,13 +758,13 @@ body {
   height: calc(100% / 10);
 }
 
-/* Visible Focus Ring for WCAG 2.2 AA Compliance */
+
 :focus-visible {
   outline: 2px solid var(--color-accent-fg) !important;
   outline-offset: 2px !important;
 }
 
-/* Accessible Skip to Content Link */
+
 .skip-to-content {
   position: absolute;
   top: -100px;
@@ -763,7 +783,7 @@ body {
   top: 16px;
 }
 
-/* User Motion Preferences */
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -775,9 +795,8 @@ body {
   }
 }
 
-/* ==========================================================================
-   3D VIEWPORT CONTAINER
-   ========================================================================== */
+
+
 .viewport-frame {
   position: relative;
   background-color: var(--viewport-bg);
@@ -806,9 +825,8 @@ body {
   cursor: grabbing;
 }
 
-/* ==========================================================================
-   THEMATIC 3D SKYLINE CONSTRUCTION LOADER
-   ========================================================================== */
+
+
 .city-loader {
   position: absolute;
   inset: 0;
@@ -820,7 +838,7 @@ body {
   pointer-events: none;
   transition: opacity 0.22s ease;
   background-color: rgba(13, 17, 23, 0.88);
-  background-image: 
+  background-image:
     linear-gradient(rgba(48, 54, 61, 0.25) 1px, transparent 1px),
     linear-gradient(90deg, rgba(48, 54, 61, 0.25) 1px, transparent 1px);
   background-size: 24px 24px;
@@ -828,7 +846,7 @@ body {
 
 [data-theme="light"] .city-loader {
   background-color: rgba(255, 255, 255, 0.92);
-  background-image: 
+  background-image:
     linear-gradient(rgba(208, 215, 222, 0.45) 1px, transparent 1px),
     linear-gradient(90deg, rgba(208, 215, 222, 0.45) 1px, transparent 1px);
 }
@@ -856,7 +874,7 @@ body {
   box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
 }
 
-/* Voxel Construction Equalizer */
+
 .loader-voxel-grid {
   display: flex;
   align-items: flex-end;
@@ -880,14 +898,14 @@ body {
   transition: opacity 0.2s, background-color 0.2s;
 }
 
-/* Dark mode tower block tiers */
+
 .loader-block.b-1 { background-color: #196c2e; }
 .loader-block.b-2 { background-color: #238636; }
 .loader-block.b-3 { background-color: #2ea043; }
 .loader-block.b-4 { background-color: #39d353; }
 .loader-block.b-5 { background-color: #39d353; }
 
-/* Light mode tower block tiers */
+
 [data-theme="light"] .loader-block.b-1 { background-color: #9be9a8; }
 [data-theme="light"] .loader-block.b-2 { background-color: #40c463; }
 [data-theme="light"] .loader-block.b-3 { background-color: #30a14e; }
@@ -903,7 +921,7 @@ body {
   animation: voxelSpireBlink 1.1s infinite alternate ease-in-out;
 }
 
-/* Staggered construction pulse animation */
+
 .loader-tower.tower-1 .loader-block { animation: voxelBuild 1.2s infinite ease-in-out 0.0s; }
 .loader-tower.tower-2 .loader-block { animation: voxelBuild 1.2s infinite ease-in-out 0.2s; }
 .loader-tower.tower-3 .loader-block { animation: voxelBuild 1.2s infinite ease-in-out 0.4s; }
@@ -1009,12 +1027,21 @@ body {
   background-color: var(--color-danger-fg);
 }
 
-/* Sharp HUD Toolbars inside 3D Viewport */
+
 .hud-bar {
   position: absolute;
   display: flex;
   gap: 6px;
   z-index: 10;
+}
+.mobile-hud {
+  display: contents;
+}
+.mobile-hud > summary {
+  display: none;
+}
+.mobile-hud-panel {
+  display: contents;
 }
 .hud-top {
   top: 10px;
@@ -1068,7 +1095,7 @@ body {
   color: #ffffff;
 }
 
-/* Top-Right Architectural Zoning Filter Bar */
+
 .hud-top-right {
   top: 10px;
   right: 10px;
@@ -1102,7 +1129,7 @@ body {
   font-weight: 600;
 }
 
-/* Skyline Height Elevation Scale Multiplier */
+
 .height-toggle-group {
   display: inline-flex;
   align-items: center;
@@ -1141,7 +1168,7 @@ body {
   font-weight: 600;
 }
 
-/* 3D Graphics Quality / Performance Mode Selector */
+
 .quality-toggle-group {
   display: inline-flex;
   align-items: center;
@@ -1193,9 +1220,8 @@ body {
   font-weight: 600;
 }
 
-/* ==========================================================================
-   PROPER CONTRIBUTION MATRIX SEQUENCER (GitHub 53x7 Grid)
-   ========================================================================== */
+
+
 .matrix-badge {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1216,16 +1242,28 @@ body {
   font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--color-fg-muted);
+  min-width: 0;
+  max-width: 380px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 380px;
 }
 
-/* Sequencer Top Toolbar: Brushes & History Controls */
-/* ==========================================================================
-   ANNUAL CONTRIBUTION HEATMAP & YEAR ARCHIVES
-   ========================================================================== */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+
+
 .heatmap-toolbar {
   display: flex;
   align-items: center;
@@ -1316,9 +1354,8 @@ body {
   color: var(--color-fg-default);
 }
 
-/* ==========================================================================
-   DEVELOPER SKYLINE PROFILE & SEARCH COMPONENT
-   ========================================================================== */
+
+
 .sync-header-status {
   display: inline-flex;
   align-items: center;
@@ -1336,7 +1373,7 @@ body {
   animation: pulseDot 1.4s infinite alternate ease-in-out;
 }
 
-/* Modern Unified Developer Search Bar */
+
 .dev-search-form {
   width: 100%;
 }
@@ -1558,7 +1595,7 @@ body {
   color: #ffffff;
 }
 
-/* Sleek Inline Sync Status Badge */
+
 .dev-sync-badge {
   display: none;
   margin-top: 10px;
@@ -1592,7 +1629,7 @@ body {
   color: var(--color-danger-fg);
 }
 
-/* Authentic Production Developer Profile Card */
+
 .user-profile-card {
   margin-top: 12px;
   padding: 14px 16px;
@@ -1707,7 +1744,7 @@ body {
   border-radius: var(--radius-sm);
 }
 
-/* Active Public Repositories Section */
+
 .repos-section {
   margin-top: 14px;
   border-top: 1px solid var(--color-border-default);
@@ -1825,7 +1862,7 @@ body {
   color: var(--color-fg-subtle);
 }
 
-/* Proper Contribution Grid Frame */
+
 .matrix-grid-frame {
   background-color: var(--color-canvas-subtle);
   border: 1px solid var(--color-border-default);
@@ -1898,7 +1935,7 @@ body {
   border-radius: var(--radius-xs);
 }
 
-/* Floating Tooltip */
+
 .cell-tooltip {
   position: absolute;
   display: none;
@@ -1934,7 +1971,7 @@ body {
   font-size: 10px;
 }
 
-/* Footer: Presets & Legend */
+
 .matrix-footer-row {
   display: flex;
   align-items: center;
@@ -2009,9 +2046,8 @@ body {
   border: 1px solid var(--gh-l4-border);
 }
 
-/* ==========================================================================
-   GITHUB DATA SYNC MODULE
-   ========================================================================== */
+
+
 .gh-input-group {
   display: flex;
   align-items: stretch;
@@ -2100,9 +2136,8 @@ body {
   color: var(--color-status-error-fg);
 }
 
-/* ==========================================================================
-   TELEMETRY & STATS TABLE
-   ========================================================================== */
+
+
 .stats-table {
   width: 100%;
   border-collapse: collapse;
@@ -2123,7 +2158,7 @@ body {
 .stats-table tr:first-child td { padding-top: 0; }
 .stats-table tr:last-child { border-bottom: none; }
 
-/* Code & Snippet Textarea Box */
+
 textarea.gh-code-box {
   width: 100%;
   background-color: var(--color-canvas-subtle);
@@ -2140,9 +2175,8 @@ textarea.gh-code-box:focus {
   border-color: var(--color-accent-fg);
 }
 
-/* ==========================================================================
-   README SVG EMBED STUDIO
-   ========================================================================== */
+
+
 .embed-studio-grid {
   display: grid;
   grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr);
@@ -2250,9 +2284,8 @@ textarea.gh-code-box:focus {
   font-weight: 600;
 }
 
-/* ==========================================================================
-   GITHUB FOOTER
-   ========================================================================== */
+
+
 .gh-footer {
   border-top: 1px solid var(--color-border-default);
   padding: 24px;
@@ -2266,7 +2299,7 @@ textarea.gh-code-box:focus {
   color: var(--color-fg-muted);
 }
 
-/* Shortcuts Dialog */
+
 dialog.gh-modal {
   background-color: var(--color-canvas-overlay);
   color: var(--color-fg-default);
@@ -2280,7 +2313,7 @@ dialog.gh-modal::backdrop {
   background: var(--modal-backdrop);
 }
 
-/* Download 3D Model Modal Cards */
+
 .download-format-card {
   display: flex;
   align-items: center;
@@ -2324,7 +2357,7 @@ dialog.gh-modal::backdrop {
   border-radius: var(--radius-xs);
 }
 
-/* Toast */
+
 #toast {
   position: fixed;
   bottom: 24px;
@@ -2349,4 +2382,80 @@ dialog.gh-modal::backdrop {
 }
 @keyframes spin {
   100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .mobile-hud {
+    position: absolute;
+    inset: 6px;
+    z-index: 20;
+    display: block;
+  }
+  .mobile-hud > summary {
+    display: inline-flex;
+    justify-content: center;
+    list-style: none;
+    min-height: 44px;
+  }
+  .mobile-hud > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-hud-panel {
+    position: absolute;
+    top: 50px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    max-height: calc(100% - 58px);
+    overflow-y: auto;
+    padding: 8px;
+    background: var(--color-canvas-overlay);
+    border: 1px solid var(--color-border-default);
+    box-shadow: var(--tooltip-shadow);
+    border-radius: var(--radius);
+  }
+  .mobile-hud-panel .hud-bar {
+    position: static;
+    inset: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mobile-hud-panel .hud-bottom {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .mobile-hud-panel .hud-bottom > div {
+    width: 100%;
+    min-width: 0;
+  }
+  .mobile-hud-panel .hud-bottom > div:last-child {
+    flex-wrap: wrap;
+  }
+  .dev-search-input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .hud-btn,
+  .filter-chip {
+    min-height: 44px;
+  }
+  .height-btn,
+  .quality-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .cell-readout-bar {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    font-size: 14px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
 }
