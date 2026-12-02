@@ -2597,14 +2597,30 @@ function takeSnapshot(username, year) {
   }
 }
 
-function toggleFullscreen() {
-  const stage = document.querySelector(".stage-window");
-  if (!document.fullscreenElement) {
-    stage.requestFullscreen().catch(() => {});
-    showToast("Fullscreen Viewport (Press Esc to exit)");
-  } else {
-    document.exitFullscreen().catch(() => {});
-    showToast("Exited Fullscreen");
+async function toggleFullscreen() {
+  const viewport = document.querySelector(".viewport-frame");
+  if (
+    !viewport ||
+    typeof viewport.requestFullscreen !== "function" ||
+    typeof document.exitFullscreen !== "function" ||
+    document.fullscreenEnabled === false
+  ) {
+    showToast("Fullscreen is unavailable in this browser.");
+    return;
+  }
+
+  try {
+    if (document.fullscreenElement === viewport) {
+      await document.exitFullscreen();
+      showToast("Exited Fullscreen");
+    } else {
+      await viewport.requestFullscreen();
+      showToast("Fullscreen Viewport (Press Esc to exit)");
+    }
+  } catch (error) {
+    const reason =
+      error instanceof Error ? error.message : "The browser rejected the request.";
+    showToast(`Fullscreen failed: ${reason}`);
   }
 }
 
